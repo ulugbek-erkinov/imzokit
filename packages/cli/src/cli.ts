@@ -1,9 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { probeDesktop } from '@imzokit/desktop';
 import { createImzoServer } from '@imzokit/server';
 import { webSocketTransport } from '@imzokit/transport';
+import { runDoctor } from './doctor.ts';
 import { migrate } from './migrate.ts';
 import { startMockServer } from './mock-server.ts';
 
@@ -22,29 +22,7 @@ const ok = (m: string): void => out(`  ✔ ${m}`);
 const bad = (m: string): void => out(`  ✖ ${m}`);
 
 async function doctor(url: string | undefined): Promise<number> {
-  const major = Number(process.versions.node.split('.')[0]);
-  (major >= 22 ? ok : bad)(
-    `Node.js ${process.versions.node}${major >= 26 ? '' : ' (26 LTS recommended)'}`,
-  );
-  const state = await probeDesktop({ transport: webSocketTransport(url ? { url } : {}) });
-  if (state.status !== 'ready') {
-    bad(
-      `E-IMZO: ${state.status}${state.status === 'not-installed' ? ' (download: https://e-imzo.soliq.uz/download)' : ''}`,
-    );
-    return 1;
-  }
-  const { client } = state;
-  ok(`E-IMZO ${client.version.text}${client.version.edition ? ` ${client.version.edition}` : ''}`);
-  const plugins = [...new Set([...client.caller.methods].map((m) => m.split('.')[0]))];
-  ok(`${plugins.length} plugins, ${client.caller.methods.size} methods: ${plugins.join(', ')}`);
-  const failed: string[] = [];
-  const keys = await client.keys.all({ onSourceError: (kind) => failed.push(kind) });
-  const byKind = Object.entries(Object.groupBy(keys, (k) => k.kind)).map(
-    ([k, v]) => `${k} ${v?.length ?? 0}`,
-  );
-  ok(`keys: ${byKind.length > 0 ? byKind.join(', ') : 'none found'}`);
-  if (failed.length > 0) bad(`could not read: ${failed.join(', ')}`);
-  return 0;
+  return runDoctor(webSocketTransport(url ? { url } : {}), out);
 }
 
 async function apidoc(url: string | undefined, dir: string): Promise<number> {
