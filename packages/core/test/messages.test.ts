@@ -31,6 +31,16 @@ describe('describeStatus', () => {
     expect(missing.action?.href).toBe(EIMZO_DOWNLOAD_URL);
   });
 
+  it('on a computer without E-IMZO, links the download and offers the phone', () => {
+    const s = describeStatus({ ...base, channel: 'mobile', desktop: 'not-installed' });
+    expect(s.text).toMatch(/Kompyuterda E-IMZO topilmadi/);
+    expect(s.action?.href).toBe(EIMZO_DOWNLOAD_URL);
+    // A phone skips desktop and just uses the app.
+    expect(describeStatus({ ...base, channel: 'mobile', desktop: 'skipped' }).text).toBe(
+      'ID-karta orqali telefonda imzolang',
+    );
+  });
+
   it('keeps the ID-card option visible when desktop E-IMZO is blocked', () => {
     const s = describeStatus({ ...base, channel: 'mobile', desktop: 'permission-denied' }, 'ru');
     expect(s.text).toContain('Local network');

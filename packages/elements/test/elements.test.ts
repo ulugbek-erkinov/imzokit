@@ -101,8 +101,10 @@ describe('@imzokit/elements', () => {
     await store.connect();
     await tick();
     const root = document.querySelector('imzo-login')?.shadowRoot;
-    expect(root?.textContent).toContain('Подпишите на телефоне');
-    expect(root?.querySelector('button')?.textContent).toBe('Приложение E-IMZO (ID-карта)');
+    expect(root?.textContent).toContain('E-IMZO на компьютере не найден');
+    expect(root?.querySelector('a')?.getAttribute('href')).toBe('https://e-imzo.soliq.uz/download');
+    const buttons = [...(root?.querySelectorAll('button') ?? [])].map((b) => b.textContent);
+    expect(buttons).toEqual(['Приложение E-IMZO (ID-карта)', 'Проверить снова']);
   });
 
   it('<imzo-login> shows a readable error when the backend rejects the signature', async () => {

@@ -16,6 +16,8 @@ const UI = {
     ready: 'E-IMZO {version} ulandi',
     mobileReady: 'ID-karta orqali telefonda imzolang',
     notInstalled: 'E-IMZO dasturi topilmadi. Oʻrnating va sahifani yangilang.',
+    notInstalledOrPhone:
+      'Kompyuterda E-IMZO topilmadi. Uni oʻrnating yoki telefondagi E-IMZO ilovasi (ID-karta) bilan kiring.',
     download: 'E-IMZO ni yuklab olish',
     permissionDenied:
       'Brauzer E-IMZO ga (127.0.0.1) ulanishni bloklagan. Sayt sozlamalarida “Local network” ruxsatini yoqing.',
@@ -43,6 +45,8 @@ const UI = {
     ready: 'E-IMZO {version} подключён',
     mobileReady: 'Подпишите на телефоне с ID-картой',
     notInstalled: 'Программа E-IMZO не найдена. Установите её и обновите страницу.',
+    notInstalledOrPhone:
+      'E-IMZO на компьютере не найден. Установите его или войдите через приложение E-IMZO (ID-карта) на телефоне.',
     download: 'Скачать E-IMZO',
     permissionDenied:
       'Браузер заблокировал доступ к E-IMZO (127.0.0.1). Разрешите «Local network» в настройках сайта.',
@@ -70,6 +74,8 @@ const UI = {
     ready: 'E-IMZO {version} connected',
     mobileReady: 'Sign on your phone with your ID card',
     notInstalled: 'E-IMZO was not found. Install it and reload the page.',
+    notInstalledOrPhone:
+      'E-IMZO was not found on this computer. Install it, or sign in with the E-IMZO app (ID card) on your phone.',
     download: 'Download E-IMZO',
     permissionDenied:
       'The browser blocked access to E-IMZO (127.0.0.1). Allow "Local network" in the site settings.',
@@ -216,9 +222,12 @@ export function describeStatus(
             ? { text: t(l, 'apiKeyRejected'), tone: 'error' }
             : undefined;
   if (snapshot.channel === 'mobile') {
-    // Phones, or computers without E-IMZO: the ID-card app still works. Mention desktop only
-    // when it is installed but blocked, so the user can fix it.
-    return problem && snapshot.desktop !== 'not-installed'
+    // A computer without E-IMZO: say so, with the download link, and offer the phone.
+    if (snapshot.desktop === 'not-installed') {
+      return { text: t(l, 'notInstalledOrPhone'), tone: 'info', action: download };
+    }
+    // Phones ('skipped') just use the app; an installed but blocked E-IMZO gets its fix.
+    return problem
       ? { ...problem, text: `${problem.text} ${t(l, 'mobileReady')}` }
       : { text: t(l, 'mobileReady'), tone: 'ok' };
   }

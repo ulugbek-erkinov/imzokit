@@ -335,6 +335,9 @@ export class ImzoLoginElement extends ImzoElement {
         row.append(select, button);
       }
     }
+    // After installing or allowing E-IMZO the user should not have to reload the page.
+    const canRetry =
+      s.desktop === 'not-installed' || s.desktop === 'permission-denied' || s.status !== 'ready';
     if (s.status === 'ready') {
       const app = h(
         'button',
@@ -348,8 +351,18 @@ export class ImzoLoginElement extends ImzoElement {
       );
       app.addEventListener('click', () => void this.#run('mobile'));
       row.append(app);
-    } else {
-      const again = h('button', { part: 'button', type: 'button' }, t(lang, 'tryAgain'));
+    }
+    if (canRetry) {
+      const again = h(
+        'button',
+        {
+          part: 'button secondary',
+          class: 'secondary',
+          type: 'button',
+          disabled: this.#busy !== undefined,
+        },
+        t(lang, 'tryAgain'),
+      );
       again.addEventListener('click', () => void this.store.reconnect());
       row.append(again);
     }
