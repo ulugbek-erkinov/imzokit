@@ -1,5 +1,6 @@
 export { ImzoError, type ImzoErrorCode, type ImzoErrorOptions, isImzoError } from './errors.ts';
 export { APIDOC_VERSION, MANIFEST, type PluginMethods } from './generated/methods.ts';
+export type { LoginResult, Person, Signer, VerifyResult } from './person.ts';
 export {
   type EimzoReply,
   type FtjcTokenItem,

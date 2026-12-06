@@ -1,6 +1,6 @@
 import type { KeyRef, SignOptions } from '@imzokit/desktop';
 import type { MobileEvent, MobileSessionOptions } from '@imzokit/mobile';
-import { ImzoError } from '@imzokit/protocol';
+import { ImzoError, type LoginResult } from '@imzokit/protocol';
 import type { ImzoStore } from './store.ts';
 
 /** Your backend's URLs. The defaults match the ImzoKit examples and `@imzokit/server` handlers. */
@@ -30,7 +30,7 @@ export interface LoginOptions {
 }
 
 /** The login flow, end to end: challenge, sign, send to your backend, return its JSON. */
-export interface Login<U> {
+export interface Login<U = LoginResult> {
   (target: LoginTarget, options?: LoginOptions): Promise<U>;
 }
 
@@ -42,18 +42,22 @@ const readError = async (response: Response): Promise<ImzoError> => {
   } catch {
     // keep the status line
   }
-  return new ImzoError('SERVER_STATUS', message, { status: response.status, reason: message });
+  return new ImzoError(response.status === 503 ? 'NETWORK' : 'SERVER_STATUS', message, {
+    httpStatus: response.status,
+    reason: message,
+  });
 };
 
 /**
- * Build the login flow for a store. `U` is what your backend returns on success.
+ * Build the login flow for a store. `U` is what your backend returns on success; by default
+ * `{ user: Person }`, which is what `@imzokit/server` sends.
  *
  * @example
- * const login = createLogin<{ user: Person }>(store);
+ * const login = createLogin(store);
  * const { user } = await login(key);        // desktop key
  * const { user } = await login('mobile', { onEvent: showQr });
  */
-export function createLogin<U = unknown>(
+export function createLogin<U = LoginResult>(
   store: ImzoStore,
   endpoints: LoginEndpoints = {},
 ): Login<U> {

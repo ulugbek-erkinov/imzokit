@@ -12,6 +12,7 @@ import {
   type KeyRef,
   type LoginEndpoints,
   type LoginOptions,
+  type LoginResult,
   type LoginTarget,
   type MobileDone,
   type MobileEvent,
@@ -161,11 +162,11 @@ export function useMobileSign(): UseAction<
  * `result` is your backend's JSON; `prompt` is the QR code or deeplink to show for the app.
  *
  * @example
- * const login = useLogin<{ user: Person }>();
+ * const login = useLogin();
  * // <button @click="login.run(key)">Kirish</button>
  * // <div v-if="login.prompt.value?.type === 'qr'" v-html="login.prompt.value.svg" />
  */
-export function useLogin<U = unknown>(
+export function useLogin<U = LoginResult>(
   endpoints?: LoginEndpoints,
 ): UseAction<[target: LoginTarget, options?: LoginOptions], U> & UseMobile {
   const login = createLogin<U>(useImzoStore(), endpoints);

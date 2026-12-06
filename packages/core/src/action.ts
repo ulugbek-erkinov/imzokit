@@ -60,19 +60,18 @@ export function createAction<A extends unknown[], T>(fn: (...args: A) => Promise
 interface KeySource {
   getSnapshot(): { channel: string | undefined };
   subscribe(listener: () => void): () => void;
-  refreshKeys(): Promise<unknown>;
+  ensureKeys(): Promise<unknown>;
 }
 
 /**
- * Load desktop keys once, as soon as desktop E-IMZO is the channel. Returns the unsubscribe
- * function. Every framework's `useKeys` uses this, so they behave the same.
+ * Load desktop keys as soon as desktop E-IMZO is the channel. Returns the unsubscribe function.
+ * Every framework's `useKeys` uses this; the store loads the list once however many components
+ * ask, and again after a reconnect.
  */
 export function autoLoadKeys(store: KeySource): () => void {
-  let requested = false;
   const check = (): void => {
-    if (requested || store.getSnapshot().channel !== 'desktop') return;
-    requested = true;
-    void store.refreshKeys().catch(() => undefined);
+    if (store.getSnapshot().channel !== 'desktop') return;
+    void store.ensureKeys().catch(() => undefined);
   };
   const unsubscribe = store.subscribe(check);
   check();

@@ -48,7 +48,10 @@ export interface ImzoSnapshot {
 export interface ImzoOptions {
   /** Desktop E-IMZO settings, or `false` to never use it. */
   desktop?: DesktopOptions | false;
-  /** Your proxy to `/frontend/mobile`, or `false` to disable the ID-card flow. */
+  /**
+   * Where your backend proxies e-imzo-server's `/frontend/mobile/*` routes. Default
+   * `/frontend/mobile` (what `@imzokit/server` mounts). `false` turns the ID-card flow off.
+   */
   mobile?: MobileEndpoints | string | false;
   /** Use the mobile flow on phones without probing desktop. Default true. */
   mobileFirstOnPhones?: boolean;
@@ -71,6 +74,10 @@ export class ImzoStore {
   #snapshot: ImzoSnapshot = INITIAL;
   #client: DesktopClient | undefined;
   #connecting: Promise<ImzoSnapshot> | undefined;
+  #keysLoading: Promise<readonly KeyRef[]> | undefined;
+  #keysRequested = false;
+  /** Bumped by dispose(), so a connect() that was in flight cannot revive a disposed store. */
+  #generation = 0;
 
   constructor(options: ImzoOptions = {}) {
     this.#options = options;
@@ -93,17 +100,37 @@ export class ImzoStore {
     return this.#client;
   }
 
-  /** Pick a channel. Safe to call many times; concurrent calls share one attempt. */
+  /**
+   * Pick a channel. Safe to call many times: concurrent calls share one attempt, and once
+   * connected it resolves at once. Use {@link reconnect} after the user installs or starts E-IMZO.
+   */
   connect(): Promise<ImzoSnapshot> {
-    this.#connecting ??= this.#connect().finally(() => {
-      this.#connecting = undefined;
+    if (this.#connecting) return this.#connecting;
+    if (this.#snapshot.status !== 'idle') return Promise.resolve(this.#snapshot);
+    const connecting = this.#connect().finally(() => {
+      if (this.#connecting === connecting) this.#connecting = undefined;
     });
-    return this.#connecting;
+    this.#connecting = connecting;
+    return connecting;
+  }
+
+  /** Look for E-IMZO again ("Try again" after installing it). Keeps loaded keys. */
+  reconnect(): Promise<ImzoSnapshot> {
+    if (this.#connecting) return this.#connecting;
+    this.#keysRequested = false;
+    this.#snapshot = { ...this.#snapshot, status: 'idle' };
+    return this.connect();
+  }
+
+  get #mobile(): MobileEndpoints | string | undefined {
+    const { mobile } = this.#options;
+    return mobile === false ? undefined : (mobile ?? '/frontend/mobile');
   }
 
   async #connect(): Promise<ImzoSnapshot> {
-    const { desktop, mobile } = this.#options;
-    const mobileEnabled = mobile !== undefined && mobile !== false;
+    const { desktop } = this.#options;
+    const mobileEnabled = this.#mobile !== undefined;
+    const generation = this.#generation;
     this.#set({ status: 'connecting', error: undefined });
 
     if (
@@ -119,6 +146,10 @@ export class ImzoStore {
     }
 
     const state = await probeDesktop(desktop ?? {});
+    if (generation !== this.#generation) {
+      if (state.status === 'ready') await state.client.ring.clear();
+      return this.#snapshot;
+    }
     if (state.status === 'ready') {
       this.#client = state.client;
       this.#set({
@@ -138,18 +169,46 @@ export class ImzoStore {
     return this.#snapshot;
   }
 
-  /** Reload the desktop key list. Returns [] when desktop is not connected. */
-  async refreshKeys(options?: ListKeysOptions): Promise<readonly KeyRef[]> {
-    if (!this.#client) return [];
+  /**
+   * Reload the desktop key list. Returns [] when desktop is not connected. Calls made while a
+   * reload is running share it, so E-IMZO is asked once.
+   */
+  refreshKeys(options?: ListKeysOptions): Promise<readonly KeyRef[]> {
+    const client = this.#client;
+    if (!client) return Promise.resolve([]);
+    if (this.#keysLoading && !options) return this.#keysLoading;
+    this.#keysRequested = true;
     this.#set({ keysLoading: true });
-    try {
-      const keys = await this.#client.keys.all(options);
-      this.#set({ keys, keysLoading: false });
-      return keys;
-    } catch (error) {
-      this.#set({ keysLoading: false, error: ImzoError.from(error) });
-      throw error;
+    const loading = client.keys.all(options).then(
+      (keys) => {
+        if (this.#client === client) this.#set({ keys, keysLoading: false });
+        return keys;
+      },
+      (error: unknown) => {
+        if (this.#client === client)
+          this.#set({ keysLoading: false, error: ImzoError.from(error) });
+        throw error;
+      },
+    );
+    if (!options) {
+      this.#keysLoading = loading;
+      void loading
+        .finally(() => {
+          if (this.#keysLoading === loading) this.#keysLoading = undefined;
+        })
+        .catch(() => undefined);
     }
+    return loading;
+  }
+
+  /**
+   * Load the key list once per connection. Every `useKeys()` calls this, so ten components
+   * showing keys still cause one request. Use {@link refreshKeys} for a "Reload" button.
+   */
+  ensureKeys(): Promise<readonly KeyRef[]> {
+    if (!this.#client) return Promise.resolve([]);
+    if (this.#keysRequested) return this.#keysLoading ?? Promise.resolve(this.#snapshot.keys);
+    return this.refreshKeys();
   }
 
   /** Sign with a desktop key. The key stays loaded (in memory) so E-IMZO's password memory works. */
@@ -165,10 +224,13 @@ export class ImzoStore {
     onEvent?: (event: MobileEvent) => void,
     options: Omit<MobileSessionOptions, 'endpoints' | 'intent'> = {},
   ): Promise<MobileDone> {
-    const endpoints = this.#options.mobile;
-    if (endpoints === undefined || endpoints === false) {
+    const endpoints = this.#mobile;
+    if (endpoints === undefined) {
       return Promise.reject(
-        new ImzoError('PLUGIN_UNAVAILABLE', 'Mobile signing is not configured (options.mobile)'),
+        new ImzoError(
+          'PLUGIN_UNAVAILABLE',
+          'The ID-card flow is turned off (options.mobile: false)',
+        ),
       );
     }
     return mobileSign({ ...options, endpoints, intent }, onEvent);
@@ -176,9 +238,14 @@ export class ImzoStore {
 
   /** Unload keys and forget the connection (logout). */
   async dispose(): Promise<void> {
-    await this.#client?.ring.clear();
+    this.#generation++;
+    const client = this.#client;
     this.#client = undefined;
+    this.#connecting = undefined;
+    this.#keysLoading = undefined;
+    this.#keysRequested = false;
     this.#set({ ...INITIAL });
+    await client?.ring.clear();
   }
 }
 

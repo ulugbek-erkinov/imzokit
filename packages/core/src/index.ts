@@ -16,6 +16,7 @@ export type {
   MobileIntent,
   MobileSessionOptions,
 } from '@imzokit/mobile';
+export type { LoginResult, Person, Signer, VerifyResult } from '@imzokit/protocol';
 export {
   type CertSummary,
   ImzoError,
@@ -32,6 +33,16 @@ export {
   type LoginTarget,
 } from './login.ts';
 export {
+  describeError,
+  describeStatus,
+  EIMZO_DOWNLOAD_URL,
+  EIMZO_TEST_KEYS_URL,
+  type Lang,
+  type MessageKey,
+  type StatusText,
+  t,
+} from './messages.ts';
+export {
   createMobileProgress,
   type MobileProgress,
   type MobileProgressState,
@@ -46,3 +57,4 @@ export {
   type ImzoSnapshot,
   ImzoStore,
 } from './store.ts';
+export { type VerifyEndpoints, verifyDocument } from './verify.ts';

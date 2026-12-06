@@ -13,6 +13,7 @@ import {
   type KeyRef,
   type LoginEndpoints,
   type LoginOptions,
+  type LoginResult,
   type LoginTarget,
   type MobileDone,
   type MobileEvent,
@@ -50,18 +51,27 @@ function readable<T>(source: {
 export type ImzoReadable = Readable<ImzoSnapshot>;
 
 /**
- * A Svelte store (`$imzo.status` in components) that also carries the actions.
+ * A Svelte store (`$imzo.status` in components) that also carries the actions. It connects to
+ * E-IMZO on the first subscription, like `ImzoProvider` in React and the Vue plugin.
  * Works in Svelte 4 and 5 and in SvelteKit; no Svelte compiler step is needed.
  *
  * @example
- * const imzo = imzoStore({ mobile: '/frontend/mobile' });
- * onMount(() => imzo.store.connect());
+ * const imzo = imzoStore();
+ * // in markup: {$imzo.status}
  */
 export function imzoStore(
   options: ImzoOptions | ImzoStore = {},
 ): ImzoReadable & { store: ImzoStore } {
   const store = options instanceof ImzoStore ? options : createImzo(options);
-  return { store, ...readable(store) };
+  const state = readable(store);
+  return {
+    store,
+    subscribe(run) {
+      // Not during server-side rendering: E-IMZO only exists in the user's browser.
+      if (typeof window !== 'undefined') void store.connect();
+      return state.subscribe(run);
+    },
+  };
 }
 
 /** Desktop keys (`$keys`), loaded on first subscription once desktop E-IMZO is ready. */
@@ -132,7 +142,7 @@ export function mobileSignStore(
  * The whole login: challenge, sign (desktop key or the E-IMZO mobile app), send to your backend.
  * `$login.result` is your backend's JSON; `$prompt` is the QR code or deeplink to show.
  */
-export function loginStore<U = unknown>(
+export function loginStore<U = LoginResult>(
   store: ImzoStore,
   endpoints?: LoginEndpoints,
 ): ActionStore<[target: LoginTarget, options?: LoginOptions], U> & MobileStores {

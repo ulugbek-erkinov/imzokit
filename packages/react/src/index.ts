@@ -12,6 +12,7 @@ import {
   type KeyRef,
   type LoginEndpoints,
   type LoginOptions,
+  type LoginResult,
   type LoginTarget,
   type MobileDone,
   type MobileIntent,
@@ -48,12 +49,23 @@ export interface ImzoProviderProps {
   children?: ReactNode;
 }
 
+/** Disposals waiting for the end of the current task, per store (see ImzoProvider). */
+const pendingDispose = new WeakMap<ImzoStore, ReturnType<typeof setTimeout>>();
+
 /** Creates (or receives) the store, connects on mount, unloads keys on unmount. */
 export function ImzoProvider({ options, store: given, children }: ImzoProviderProps): ReactElement {
   const [store] = useState(() => given ?? createImzo(options));
   useEffect(() => {
+    // React StrictMode unmounts and mounts again at once: cancel that disposal instead of
+    // dropping the connection and asking E-IMZO for everything twice.
+    clearTimeout(pendingDispose.get(store));
     void store.connect();
-    return () => void store.dispose();
+    return () => {
+      pendingDispose.set(
+        store,
+        setTimeout(() => void store.dispose(), 0),
+      );
+    };
   }, [store]);
   return createElement(ImzoContext.Provider, { value: store }, children);
 }
@@ -71,7 +83,10 @@ export function useImzo(): ImzoSnapshot {
   return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }
 
-/** Desktop keys, loaded once desktop E-IMZO is ready. */
+/**
+ * Desktop keys, loaded once desktop E-IMZO is ready. Use it in as many components as you like:
+ * the list is requested once.
+ */
 export function useKeys(): {
   keys: readonly KeyRef[];
   loading: boolean;
@@ -139,15 +154,16 @@ export function useMobileSign(): ActionState<MobileDone> &
 
 /**
  * The whole login: challenge, sign (desktop key or the E-IMZO mobile app), send to your backend.
- * `result` is your backend's JSON; `prompt` is the QR code or deeplink to show for the app.
+ * `result` is your backend's JSON (`{ user: Person }` by default); `prompt` is the QR code or
+ * deeplink to show for the app.
  *
  * @example
- * const login = useLogin<{ user: Person }>();
+ * const login = useLogin();
  * <button onClick={() => login.run(key)}>Kirish</button>
  * <button onClick={() => login.run('mobile')}>ID-karta</button>
  * {login.prompt?.type === 'qr' && <div dangerouslySetInnerHTML={{ __html: login.prompt.svg }} />}
  */
-export function useLogin<U = unknown>(
+export function useLogin<U = LoginResult>(
   endpoints?: LoginEndpoints,
 ): ActionState<U> &
   MobileProgressState & {

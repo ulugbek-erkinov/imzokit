@@ -98,7 +98,7 @@ describe('createLogin', () => {
           )) as typeof globalThis.fetch;
     await expect(createLogin(store, { fetch })(key)).rejects.toMatchObject({
       code: 'SERVER_STATUS',
-      status: 401,
+      httpStatus: 401,
       message: 'Signature rejected',
     });
   });

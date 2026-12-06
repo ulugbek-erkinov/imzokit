@@ -1,6 +1,6 @@
 import { fixtures, mockEimzo, readMockPkcs7 } from '@imzokit/testing';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { createElement, type ReactNode } from 'react';
+import { createElement, type ReactNode, StrictMode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createImzo, ImzoProvider, useImzo, useKeys, useLogin, useSign } from '../src/index.ts';
 
@@ -32,6 +32,25 @@ describe('@imzokit/react', () => {
     expect(result.current.sign.pending).toBe(false);
     const signed = result.current.sign.result?.pkcs7;
     expect(signed && new TextDecoder().decode(readMockPkcs7(signed).data)).toBe('hello');
+  });
+
+  it('StrictMode and many useKeys() callers still ask E-IMZO once', async () => {
+    const { eimzo, store } = setup();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(StrictMode, null, createElement(ImzoProvider, { store }, children));
+    const { result } = renderHook(() => [useKeys(), useKeys(), useKeys()], { wrapper });
+    await waitFor(() => expect(result.current[0]?.keys).toHaveLength(1));
+    const count = (name: string) =>
+      eimzo.calls.filter((c) => c.name === name && (c.plugin ?? 'pfx') === 'pfx').length;
+    expect(eimzo.calls.filter((c) => c.name === 'version')).toHaveLength(1);
+    expect(count('list_all_certificates')).toBe(1);
+  });
+
+  it('types the login result as { user: Person } by default', () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useLogin(), { wrapper });
+    const name: string | undefined = result.current.result?.user.name;
+    expect(name).toBeUndefined();
   });
 
   it('throws a helpful error outside the provider', () => {

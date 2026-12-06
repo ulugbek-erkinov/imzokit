@@ -106,6 +106,38 @@ describe('mobileSession', () => {
     expect(status?.body).toBe(`documentId=${done.documentId}`);
   });
 
+  it('rides out a few failed status polls (phones switch networks)', async () => {
+    const server = mockEimzoServer({ pendingPolls: 1 });
+    let drops = 2;
+    const flaky = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/status') && drops-- > 0) throw new TypeError('fetch failed');
+      return server.fetch(input, init);
+    }) as typeof fetch;
+    const done = await mobileSign({
+      endpoints: { base: 'https://example.uz/frontend/mobile', fetch: flaky },
+      intent: { auth: true },
+      presentation: 'qr',
+      poll: { minMs: 1, maxMs: 2 },
+    });
+    expect(done.type).toBe('done');
+  });
+
+  it('gives up after too many failed polls in a row', async () => {
+    const server = mockEimzoServer({ pendingPolls: 100 });
+    const down = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/status')) throw new TypeError('fetch failed');
+      return server.fetch(input, init);
+    }) as typeof fetch;
+    await expect(
+      mobileSign({
+        endpoints: { base: 'https://example.uz/frontend/mobile', fetch: down },
+        intent: { auth: true },
+        presentation: 'qr',
+        poll: { minMs: 1, maxMs: 2 },
+      }),
+    ).rejects.toMatchObject({ code: 'NETWORK' });
+  });
+
   it('hashes the document bytes when signing and offers a deeplink on phones', async () => {
     const server = mockEimzoServer();
     const doc = new TextEncoder().encode('Shartnoma №1');
