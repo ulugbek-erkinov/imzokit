@@ -32,6 +32,11 @@ const UI = {
     openApp: 'E-IMZO ilovasini ochish',
     waiting: 'Kutilmoqda… {seconds} s',
     done: 'Imzolandi',
+    loginWithKey: 'Kalit bilan kirish',
+    loginWithApp: 'E-IMZO ilovasi (ID-karta)',
+    signingIn: 'Kirilmoqda…',
+    signedIn: 'Xush kelibsiz, {name}',
+    tryAgain: 'Qayta tekshirish',
   },
   ru: {
     connecting: 'Подключение к E-IMZO…',
@@ -54,6 +59,11 @@ const UI = {
     openApp: 'Открыть E-IMZO',
     waiting: 'Ожидание… {seconds} с',
     done: 'Подписано',
+    loginWithKey: 'Войти с ключом',
+    loginWithApp: 'Приложение E-IMZO (ID-карта)',
+    signingIn: 'Вход…',
+    signedIn: 'Добро пожаловать, {name}',
+    tryAgain: 'Проверить снова',
   },
   en: {
     connecting: 'Connecting to E-IMZO…',
@@ -76,6 +86,11 @@ const UI = {
     openApp: 'Open E-IMZO',
     waiting: 'Waiting… {seconds} s',
     done: 'Signed',
+    loginWithKey: 'Sign in with a key',
+    loginWithApp: 'E-IMZO app (ID card)',
+    signingIn: 'Signing in…',
+    signedIn: 'Welcome, {name}',
+    tryAgain: 'Check again',
   },
 } as const;
 

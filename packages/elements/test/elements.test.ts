@@ -56,4 +56,84 @@ describe('@imzokit/elements', () => {
     expect(id).toMatch(/^DOC/);
     expect(server.requests.some((r) => r.path.endsWith('/status'))).toBe(true);
   });
+
+  it('<imzo-login> signs in with a key and reports the user', async () => {
+    document.documentElement.lang = 'uz';
+    const server = mockEimzoServer();
+    const store = configureImzo({
+      desktop: { transport: mockEimzo({ pfx: [fixtures.pfx.expired, fixtures.pfx.valid] }) },
+    });
+    // The page's backend: /frontend/* goes to the mock e-imzo-server, /api/auth/login answers.
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.startsWith('/frontend/')) return server.fetch(`http://e${url}`, init);
+      return Response.json({ user: { name: 'IVANOV IVAN' } });
+    }) as typeof fetch;
+    try {
+      document.body.replaceChildren(document.createElement('imzo-login'));
+      await store.connect();
+      await store.ensureKeys();
+      await tick();
+      const root = document.querySelector('imzo-login')?.shadowRoot;
+      expect(root?.textContent).toContain('E-IMZO 6.3.7 ulandi');
+      // Expired keys are not offered.
+      const options = [...(root?.querySelectorAll('option') ?? [])].map((o) => o.textContent);
+      expect(options).toEqual(['Ivanov Ivan']);
+      const done = new Promise<{ user: { name: string } }>((resolve) =>
+        document
+          .querySelector('imzo-login')
+          ?.addEventListener('imzo-login', (e) => resolve((e as CustomEvent).detail)),
+      );
+      root?.querySelector('button')?.click();
+      expect((await done).user.name).toBe('IVANOV IVAN');
+      await tick();
+      expect(root?.textContent).toContain('Xush kelibsiz, IVANOV IVAN');
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
+  it('<imzo-login> explains a missing E-IMZO and still offers the ID-card app', async () => {
+    document.documentElement.lang = 'ru';
+    const store = configureImzo({ desktop: { transport: mockEimzo({ offline: true }) } });
+    document.body.replaceChildren(document.createElement('imzo-login'));
+    await store.connect();
+    await tick();
+    const root = document.querySelector('imzo-login')?.shadowRoot;
+    expect(root?.textContent).toContain('Подпишите на телефоне');
+    expect(root?.querySelector('button')?.textContent).toBe('Приложение E-IMZO (ID-карта)');
+  });
+
+  it('<imzo-login> shows a readable error when the backend rejects the signature', async () => {
+    document.documentElement.lang = 'uz';
+    const server = mockEimzoServer();
+    const store = configureImzo({
+      desktop: { transport: mockEimzo({ pfx: [fixtures.pfx.valid] }) },
+    });
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).startsWith('/frontend/')
+        ? server.fetch(`http://e${String(input)}`, init)
+        : Response.json(
+            { error: { code: 'X', message: 'revoked' } },
+            { status: 401 },
+          )) as typeof fetch;
+    try {
+      const el = document.createElement('imzo-login');
+      document.body.replaceChildren(el);
+      await store.connect();
+      await store.ensureKeys();
+      await tick();
+      const failed = new Promise((resolve) => el.addEventListener('imzo-error', resolve));
+      el.shadowRoot?.querySelector('button')?.click();
+      await failed;
+      await tick();
+      expect(el.shadowRoot?.querySelector('[role="alert"]')?.textContent).toMatch(
+        /qabul qilinmadi/,
+      );
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
 });
