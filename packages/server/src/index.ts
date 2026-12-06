@@ -1,5 +1,15 @@
 export { ImzoError, type ImzoErrorCode, isImzoError } from '@imzokit/protocol';
 export {
+  createImzoApp,
+  type ImzoApp,
+  type ImzoAppOptions,
+  type ImzoAppRequest,
+  type ImzoAppResponse,
+  type ImzoFetchOptions,
+  type ImzoRoute,
+  type LoginReply,
+} from './app.ts';
+export {
   createImzoServer,
   type Health,
   ImzoServer,
