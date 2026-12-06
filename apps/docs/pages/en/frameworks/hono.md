@@ -5,7 +5,7 @@ description: "Verify E-IMZO signatures in a Hono backend: challenge login, ID ca
 
 # E-IMZO with Hono
 
-`createImzoHandlers` gives ready endpoint logic (login, mobile login, document verification, health) mapped to 200/400/401/503, and the `/frontend/*` proxy forwards only the allowlisted routes. The framework only wires routes.
+`createImzoApp()` serves every E-IMZO route from one Fetch handler: the `/frontend/*` proxy, login, ID-card login, document verification and health. It returns `undefined` for other paths, so your router carries on. The same code runs on Node, Bun, Deno and Cloudflare Workers.
 
 ::: tip
 This code passes the same contract test on every pull request (`examples/e2e`).

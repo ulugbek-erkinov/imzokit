@@ -12,3 +12,23 @@ description: "Три ключа в E-IMZO: API-KEY (браузер → E-IMZO), 
 | В ImzoKit | `connectDesktop({ apiKeys })`, отправляется только E-IMZO старше v6 | `config.properties` | `mobile.siteId` |
 
 API-KEY и VPN-ключ выдаёт НИЦ НТ. E-IMZO v6 сам загружает API-KEY по домену страницы. Публичные тестовые ключи для `localhost` и `127.0.0.1` уже встроены в ImzoKit. На тестовых доменах включите «Режим разработчика» в трей-меню E-IMZO.
+
+## Объект ключа (`KeyRef`)
+
+`useKeys()`, `store.refreshKeys()` и `<imzo-login>` отдают каждый ключ одним плоским объектом. Имена полей совпадают с `Person` на бэкенде, поэтому `tin` значит одно и то же в браузере и на сервере.
+
+| Поле | Пример | Пояснение |
+| --- | --- | --- |
+| `id` | `"pfx:7700001"` | Стабильный; для `key` в React или `<option value>` |
+| `kind` | `"pfx"` | `pfx`, `ytks`, `idcard`, `baikey`, `ckc`, `uzgrd`, `ftjc` |
+| `label` | `"Ivanov Ivan"` | Для списка; у устройств — `"ID-karta"` и т. п. |
+| `name` | `"IVANOV IVAN"` | Владелец (CN), совпадает с `user.name` на бэкенде |
+| `pinfl` | `"30000000000000"` | ПИНФЛ |
+| `tin` | `"400000000"` | ИНН физлица |
+| `organization`, `organizationTin`, `title` | | У ключей организаций |
+| `serialNumber`, `validFrom`, `validTo` | | `validTo` — `Date` |
+| `expired` | `false` | Истёк ли сертификат |
+| `hardware` | `false` | ID-карта, токен или смарт-карта |
+| `locations` | `["C:\\DSKEYS\\DS123.pfx"]` | Файл на нескольких дисках — в списке один раз, все места здесь |
+
+Объект заморожен и безопасен для логов: секретов в нём нет. Чтобы запомнить выбор, сохраните `id` и найдите ключ в списке заново.

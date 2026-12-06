@@ -1,12 +1,9 @@
-<script src="https://cdn.jsdelivr.net/npm/@imzokit/elements@0/dist/imzokit.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@imzokit/elements@0.3/dist/imzokit.iife.js"></script>
 
-<imzo-status lang="uz"></imzo-status>
-<imzo-key-picker id="keys"></imzo-key-picker>
-<imzo-sign-button for="keys" data="Hujjat matni"></imzo-sign-button>
-<imzo-mobile-qr></imzo-mobile-qr>
+<!-- The whole sign-in: E-IMZO status, keys, ID-card QR, readable errors -->
+<imzo-login lang="uz"></imzo-login>
 
-<script type="module">
-  ImzoKit.configureImzo({ mobile: '/frontend/mobile' });
-  document.querySelector('imzo-sign-button')
-    .addEventListener('imzo-signed', (e) => fetch('/api/documents/verify', { /* e.detail.pkcs7 */ }));
+<script>
+  document.querySelector('imzo-login')
+    .addEventListener('imzo-login', (e) => location.assign('/cabinet')); // e.detail.user
 </script>

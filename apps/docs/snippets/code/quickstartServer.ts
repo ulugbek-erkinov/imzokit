@@ -5,7 +5,7 @@ const eimzo = createImzoServer({
   host: 'example.uz',                   // your domain, sent as Host
 });
 
-// POST /api/login with the PKCS#7 in the body
+// POST /api/auth/login with the PKCS#7 in the body (or let imzokit() mount it for you)
 export async function login(pkcs7: string, userIp: string) {
   const result = await eimzo.auth(pkcs7, { userIp });
   if (result.kind === 'ok') return result.subject;          // CN, PINFL, serial number...

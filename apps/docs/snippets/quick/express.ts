@@ -1,11 +1,14 @@
-import { createImzoHandlers, createImzoServer } from '@imzokit/server';
-import { imzoFrontendProxy } from '@imzokit/server/express';
+import express from 'express';
+import { imzokit } from '@imzokit/server/express';
 
-const eimzo = createImzoServer({ baseUrl: 'http://e-imzo-server:8080', host: 'example.uz' });
-const api = createImzoHandlers(eimzo);
-
-app.use(imzoFrontendProxy({ upstream: 'http://e-imzo-server:8080', host: 'example.uz' }));
-app.post('/api/auth/login', express.text({ type: '*/*' }), async (req, res) => {
-  const { status, body } = await api.login(req.body, { userIp: req.ip ?? '' }); // 200 · 400 · 401 · 503
-  res.status(status).json(body); // body.user = { name, pinfl, tin, … }
-});
+const app = express();
+// /frontend/* proxy, /api/auth/login, /api/auth/mobile, /api/documents/verify, /api/health
+app.use(
+  imzokit({
+    server: 'http://e-imzo-server:8080',
+    host: 'example.uz',
+    onLogin: (user, req: express.Request) => {
+      req.session.user = user; // { name, pinfl, tin, organization, organizationTin, title }
+    },
+  }),
+);

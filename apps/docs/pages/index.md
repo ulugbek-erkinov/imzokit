@@ -44,7 +44,7 @@ features:
     details: /backend/* brauzerga chiqmaydi, kalit IDlari faqat xotirada, VPN uzilishi “notoʻgʻri imzo” deb koʻrsatilmaydi.
   - icon: ⚡
     title: Yengil va tez
-    details: Bogʻliqliksiz ESM paketlar, OzDSt 1106 xeshi 43 MiB/s, QR generator ichida. Web Components bitta skript (≈15 KB gzip).
+    details: Bogʻliqliksiz ESM paketlar, OzDSt 1106 xeshi 43 MiB/s, QR generator ichida. Web Components bitta skript (≈20 KB gzip).
 ---
 
 ## Bir necha daqiqada

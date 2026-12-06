@@ -539,9 +539,6 @@ importers:
       '@imzokit/core':
         specifier: workspace:^
         version: link:../../../packages/core
-      '@imzokit/gost':
-        specifier: workspace:^
-        version: link:../../../packages/gost
       '@imzokit/testing':
         specifier: workspace:^
         version: link:../../../packages/testing

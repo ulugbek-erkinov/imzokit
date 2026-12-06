@@ -44,7 +44,7 @@ features:
     details: /backend/* never reaches the browser, key ids live only in memory, a VPN outage is never shown as "invalid signature".
   - icon: ⚡
     title: Small and fast
-    details: Dependency-free ESM packages, OzDSt 1106 hashing at 43 MiB/s, a built-in QR encoder. Web Components in one script (≈15 KB gzip).
+    details: Dependency-free ESM packages, OzDSt 1106 hashing at 43 MiB/s, a built-in QR encoder. Web Components in one script (≈20 KB gzip).
 ---
 
 ## In a few minutes

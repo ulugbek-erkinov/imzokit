@@ -46,6 +46,10 @@ const SIDEBAR: Group[] = [
       },
       { label: ['Oʻrnatish', 'Installation', 'Установка'], link: 'start/installation' },
       { label: ['Tezkor start', 'Quick start', 'Быстрый старт'], link: 'start/quickstart' },
+      {
+        label: ['Sinov maydoni: test kaliti', 'Sandbox: test key', 'Песочница: тестовый ключ'],
+        link: 'guides/sandbox',
+      },
       { label: ['Kalit turlari', 'Key types', 'Типы ключей'], link: 'start/keys' },
     ],
   },
@@ -171,6 +175,10 @@ const SIDEBAR: Group[] = [
         link: 'reference/plugins',
       },
       { label: ['Xatolar', 'Errors', 'Ошибки'], link: 'reference/errors' },
+      {
+        label: ['Rasmiy PHP demodan oʻtish', 'From the official PHP demo', 'С официального PHP-демо'],
+        link: 'guides/from-official-demo',
+      },
       {
         label: ['imzo-agnost dan oʻtish', 'Migrate from imzo-agnost', 'Переход с imzo-agnost'],
         link: 'migrate',

@@ -5,11 +5,34 @@ description: "E-IMZO digital signatures in Web Components (CDN): login with a ke
 
 # E-IMZO with Web Components (CDN)
 
-One `<script>` tag, no build step: for PHP, Laravel Blade, Django templates and plain HTML. Elements: `<imzo-status>`, `<imzo-key-picker>`, `<imzo-sign-button>`, `<imzo-mobile-qr>`.
+One `<script>` tag, no build step: for PHP, Laravel Blade, Django templates and plain HTML. Elements: `<imzo-login>`, `<imzo-status>`, `<imzo-key-picker>`, `<imzo-sign-button>`, `<imzo-mobile-qr>`.
 
 ::: tip
 The code on this page comes from `examples/` and is clicked through in a real browser on every pull request.
 :::
+
+
+## Fastest: `<imzo-login>`
+
+The whole sign-in in one tag: the E-IMZO state (with a download link when it is missing), the valid keys, “Sign in with a key” and “E-IMZO app (ID card)” buttons, the QR code and readable errors.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@imzokit/elements@0.3/dist/imzokit.iife.js"></script>
+
+<imzo-login lang="en"></imzo-login>
+
+<script>
+  const login = document.querySelector('imzo-login');
+  login.addEventListener('imzo-login', (e) => {
+    console.log(e.detail.user);   // { name, pinfl, tin, organization, organizationTin, title }
+    location.assign('/cabinet');
+  });
+</script>
+```
+
+Change the routes with the `login-url`, `mobile-login-url` and `challenge-url` attributes. Style it with the `--imzo-accent`, `--imzo-radius` and `--imzo-border` CSS variables and `::part(button)`, `::part(select)`. It also works as a plain tag in React, Vue, Angular and Svelte.
+
+The smaller elements below are for building your own layout.
 
 ## Install
 

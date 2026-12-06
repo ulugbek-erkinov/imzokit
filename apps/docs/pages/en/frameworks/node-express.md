@@ -5,7 +5,7 @@ description: "Verify E-IMZO signatures in a Node.js · Express backend: challeng
 
 # E-IMZO with Node.js · Express
 
-`createImzoHandlers` gives ready endpoint logic (login, mobile login, document verification, health) mapped to 200/400/401/503, and the `/frontend/*` proxy forwards only the allowlisted routes. The framework only wires routes.
+`imzokit()` mounts every E-IMZO route in one line: the `/frontend/*` proxy (allowlisted routes only), login, ID-card login, document verification and health. Replies map to 200/400/401/503, and `Host` and `X-Real-IP` are sent for you. Create the session in `onLogin`. To wire routes yourself, `createImzoHandlers` is still there.
 
 ::: tip
 This code passes the same contract test on every pull request (`examples/e2e`).

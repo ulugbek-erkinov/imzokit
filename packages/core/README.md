@@ -9,25 +9,31 @@ npm i @imzokit/core
 ## Usage
 
 ```ts
-import { autoLoadKeys, createImzo, createLogin } from '@imzokit/core';
+import { autoLoadKeys, createImzo, createLogin, describeError } from '@imzokit/core';
 
 const qrBox = document.querySelector('#qr') as HTMLElement;
-const store = createImzo({ mobile: '/frontend/mobile' });
-const login = createLogin<{ user: { name: string } }>(store);
+const store = createImzo();
+const login = createLogin(store); // result: { user: Person }
 autoLoadKeys(store); // keys appear in store.getSnapshot().keys
 await store.connect();
 
-const [key] = store.getSnapshot().keys;
-const { user } = key
-  ? await login(key) // desktop E-IMZO
-  : await login('mobile', { onEvent: (e) => e.type === 'qr' && (qrBox.innerHTML = e.svg) }); // phone
-console.log(`Salom, ${user.name}`);
+const key = store.getSnapshot().keys.find((k) => !k.expired);
+try {
+  const { user } = key
+    ? await login(key) // desktop E-IMZO
+    : await login('mobile', { onEvent: (e) => e.type === 'qr' && (qrBox.innerHTML = e.svg) }); // phone
+  console.log(`Xush kelibsiz, ${user.name}`);
+} catch (error) {
+  alert(describeError(error));
+}
 ```
 
 ## API
 
 | | |
 | --- | --- |
+| `describeStatus(snapshot, lang?)` · `describeError(error, lang?)` | Sentences for users in Uzbek (default), Russian or English |
+| `verifyDocument(document, pkcs7)` | `POST /api/documents/verify` → `{ pkcs7, signers }` |
 | `createImzo(options)` | The store: `connect()`, `refreshKeys()`, `sign(key, data)`, `mobileSign(intent)`, `getSnapshot()`, `subscribe()`, `dispose()` |
 | `createLogin<U>(store, endpoints?)` | `login(key | "mobile", options?)`: challenge → sign → POST to your backend |
 | `autoLoadKeys(store)` | Load keys once desktop E-IMZO is ready |

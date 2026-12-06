@@ -5,7 +5,7 @@ description: "Node.js · Express backendida E-IMZO imzosini tekshirish: kirish (
 
 # Node.js · Express bilan E-IMZO
 
-`createImzoHandlers` tayyor endpoint mantigʻini beradi (kirish, mobil kirish, hujjatni tekshirish, health). U natijani 200/400/401/503 statuslariga oʻgiradi. `/frontend/*` proksi esa faqat ruxsat etilgan yoʻllarni uzatadi. Freymvorkda faqat marshrutlarni ulash qoladi.
+`imzokit()` bitta qatorda hamma E-IMZO yoʻllarini ulaydi: `/frontend/*` proksi (faqat ruxsat etilgan yoʻllar), kirish, ID-karta bilan kirish, hujjatni tekshirish va health. Javoblar 200/400/401/503 statuslariga oʻgiriladi, `Host` va `X-Real-IP` avtomatik uzatiladi. Sessiyani `onLogin` da yaratasiz. Yoʻllarni oʻzingiz ulamoqchi boʻlsangiz, `createImzoHandlers` ham bor.
 
 ::: tip
 Bu kod har bir PR da bir xil kontrakt testidan oʻtadi (`examples/e2e`).
