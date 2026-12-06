@@ -3,6 +3,9 @@ import { fixtures, mockEimzo, readMockPkcs7 } from '@imzokit/testing';
 import { describe, expect, it } from 'vitest';
 import {
   connectDesktop,
+  createKeyRef,
+  type KeyRef,
+  KeyRing,
   keyRefId,
   keyRefLabel,
   probeDesktop,
@@ -61,14 +64,77 @@ describe('KeyStore', () => {
     const client = await connectDesktop({ transport: withKeys() });
     const keys = await client.keys.all();
     expect(keys.map((k) => k.kind)).toEqual(['pfx', 'pfx', 'idcard', 'ckc']);
-    const [first] = keys;
-    expect(first?.kind === 'pfx' && first.cert.pinfl).toBe('30000000000000');
     expect(keys.map(keyRefLabel)).toEqual([
-      'ivanov ivan',
-      'petrov petr',
-      'ID card',
+      'Ivanov Ivan',
+      'Petrov Petr',
+      'ID-karta',
       'USB token (CKC)',
     ]);
+  });
+
+  it('gives one flat key object with the same field names as the backend Person', async () => {
+    const client = await connectDesktop({ transport: withKeys() });
+    const [first] = await client.keys.all();
+    expect(JSON.parse(JSON.stringify(first))).toEqual({
+      id: 'pfx:7700001',
+      kind: 'pfx',
+      label: 'Ivanov Ivan',
+      name: 'IVANOV IVAN',
+      pinfl: '30000000000000',
+      tin: '400000000',
+      serialNumber: '7700001',
+      validFrom: '2025-12-31T19:00:00.000Z',
+      validTo: '2028-01-01T18:59:59.000Z',
+      expired: false,
+      hardware: false,
+      locations: ['C:\\DSKEYS\\DS3000000000000_valid.pfx'],
+    });
+    expect(Object.isFrozen(first)).toBe(true);
+  });
+
+  it('separates the person TIN from the organisation TIN', async () => {
+    const client = await connectDesktop({
+      transport: mockEimzo({ pfx: [fixtures.pfx.organisation] }),
+    });
+    const [org] = await client.keys.all({ kinds: ['pfx'] });
+    expect(org).toMatchObject({
+      name: 'SIDOROV SIDOR',
+      tin: '400000002',
+      organization: 'ooo "imzo, test"',
+      organizationTin: '301234567',
+      title: 'director',
+    });
+  });
+
+  it('lists a key copied to several disks once, with every location', async () => {
+    const copy = { ...fixtures.pfx.valid, disk: 'E:\\' };
+    const client = await connectDesktop({
+      transport: mockEimzo({ pfx: [fixtures.pfx.valid, copy, fixtures.pfx.expired] }),
+    });
+    const keys = await client.keys.all({ kinds: ['pfx'] });
+    expect(keys.map((k) => k.label)).toEqual(['Ivanov Ivan', 'Petrov Petr']);
+    expect(keys[0]?.locations).toEqual([
+      'C:\\DSKEYS\\DS3000000000000_valid.pfx',
+      'E:\\DSKEYS\\DS3000000000000_valid.pfx',
+    ]);
+    expect(keys[1]?.expired).toBe(true);
+    // The first copy is the one E-IMZO loads.
+    await (await client.ring.get(keys[0] as KeyRef)).sign('x');
+  });
+
+  it('keeps the 0.2 fields readable but out of JSON', async () => {
+    const client = await connectDesktop({ transport: withKeys() });
+    const [first] = await client.keys.all();
+    expect(first?.cert?.pinfl).toBe('30000000000000');
+    expect(first?.fileName).toBe('DS3000000000000_valid');
+    expect(Object.keys(first ?? {})).not.toContain('cert');
+  });
+
+  it('refuses objects that did not come from the key list', async () => {
+    const client = await connectDesktop({ transport: withKeys() });
+    await expect(client.keys.load({ id: 'pfx:1', kind: 'pfx' } as KeyRef)).rejects.toThrow(
+      /did not come from ImzoKit/,
+    );
   });
 
   it('skips a failing store and reports it', async () => {
@@ -122,7 +188,7 @@ describe('KeyStore', () => {
   it('turns success:false into EIMZO_FAILED with the original reason', async () => {
     const client = await connectDesktop({ transport: withKeys() });
     const ghost = { ...fixtures.pfx.valid, name: 'missing' };
-    const ref = { kind: 'pfx' as const, ...ghost, cert: { cn: '', fields: {} } };
+    const ref = createKeyRef({ kind: 'pfx', ...ghost, cert: { cn: '', fields: {} } });
     await expect(client.keys.load(ref)).rejects.toSatisfy(
       (e) => isImzoError(e, 'EIMZO_FAILED') && e.reason === 'Key not found',
     );
@@ -138,9 +204,26 @@ describe('KeyRing', () => {
     const [a, b] = await Promise.all([client.ring.get(pfx), client.ring.get(pfx)]);
     expect(a).toBe(b);
     expect(eimzo.calls.filter((c) => c.name === 'load_key')).toHaveLength(1);
-    expect(keyRefId(pfx)).toContain('pfx:C:\\:DSKEYS');
+    expect(keyRefId(pfx)).toBe('pfx:7700001');
     await client.ring.clear();
     expect(eimzo.loadedKeys.size).toBe(0);
     expect(client.ring.size).toBe(0);
+  });
+
+  it('loads a key again after E-IMZO forgets its id (24 h)', async () => {
+    const eimzo = withKeys();
+    const client = await connectDesktop({ transport: eimzo });
+    let now = 0;
+    const ring = new KeyRing(client.keys, { now: () => now, disposeOnPageHide: false });
+    const [pfx] = await client.keys.all({ kinds: ['pfx'] });
+    if (!pfx) throw new Error('no key');
+    const first = await ring.get(pfx);
+    now += 22 * 3600_000;
+    expect(await ring.get(pfx)).toBe(first);
+    now += 2 * 3600_000;
+    const second = await ring.get(pfx);
+    expect(second).not.toBe(first);
+    expect(eimzo.calls.filter((c) => c.name === 'load_key')).toHaveLength(2);
+    await second.sign('still works');
   });
 });

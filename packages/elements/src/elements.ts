@@ -1,6 +1,5 @@
 import {
   type ImzoSnapshot,
-  isExpired,
   isImzoError,
   type KeyRef,
   keyRefId,
@@ -87,8 +86,7 @@ export class ImzoKeyPickerElement extends ImzoElement {
     const fieldset = h('fieldset', { part: 'list' });
     for (const key of s.keys) {
       const id = keyRefId(key);
-      const cert = 'cert' in key ? key.cert : undefined;
-      const expired = cert ? isExpired(cert) : false;
+      const expired = key.expired;
       const input = h('input', {
         type: 'radio',
         name: 'imzo-key',
@@ -100,9 +98,9 @@ export class ImzoKeyPickerElement extends ImzoElement {
         this.#value = key;
         this.emit('imzo-key-change', key);
       });
-      const details = cert
-        ? `${cert.pinfl ?? cert.tin ?? ''} · ${expired ? t(this.locale, 'expired') : `${t(this.locale, 'validTo')} ${cert.validTo?.toLocaleDateString() ?? ''}`}`
-        : '';
+      const details = key.hardware
+        ? ''
+        : `${key.pinfl ?? key.organizationTin ?? ''} · ${expired ? t(this.locale, 'expired') : `${t(this.locale, 'validTo')} ${key.validTo?.toLocaleDateString() ?? ''}`}`;
       fieldset.append(
         h(
           'label',
