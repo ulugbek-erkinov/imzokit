@@ -1,22 +1,18 @@
 'use client';
 
-import {
-  describeStatus,
-  type LoginReply,
-  type VerifyReply,
-  verifyDocument,
-} from '@examples/shared/api';
 import { imzoOptions, MOCK } from '@examples/shared/imzo';
 import {
+  describeStatus,
   type ImzoOptions,
   ImzoProvider,
   type KeyRef,
-  keyRefId,
-  keyRefLabel,
+  type LoginResult,
   useImzo,
   useKeys,
   useLogin,
   useSign,
+  type VerifyResult,
+  verifyDocument,
 } from '@imzokit/react';
 import { useEffect, useState } from 'react';
 
@@ -38,12 +34,12 @@ function App() {
   const imzo = useImzo();
   const { keys } = useKeys();
   const [chosen, setChosen] = useState<string>();
-  const key: KeyRef | undefined = keys.find((k) => keyRefId(k) === chosen) ?? keys[0];
+  const key: KeyRef | undefined = keys.find((k) => k.id === chosen) ?? keys[0];
   const desktop = imzo.channel === 'desktop';
-  const login = useLogin<LoginReply>();
+  const login = useLogin<LoginResult>();
   const sign = useSign();
   const [text, setText] = useState('Shartnoma №1. Tomonlar quyidagilarga kelishdilar…');
-  const [verified, setVerified] = useState<VerifyReply>();
+  const [verified, setVerified] = useState<VerifyResult>();
   const [error, setError] = useState<string>();
   const user = login.result?.user;
 
@@ -62,19 +58,19 @@ function App() {
     <>
       <h1>ImzoKit · Next.js</h1>
       <p className="status">
-        {describeStatus(imzo)} {MOCK && <span className="badge">demo</span>}
+        {describeStatus(imzo).text} {MOCK && <span className="badge">demo</span>}
       </p>
       <section>
         <h2>1. Kirish</h2>
         {desktop && (
           <select
             aria-label="Kalit"
-            value={key ? keyRefId(key) : ''}
+            value={key ? key.id : ''}
             onChange={(e) => setChosen(e.target.value)}
           >
             {keys.map((k) => (
-              <option key={keyRefId(k)} value={keyRefId(k)}>
-                {keyRefLabel(k)}
+              <option key={k.id} value={k.id}>
+                {k.label}
               </option>
             ))}
           </select>

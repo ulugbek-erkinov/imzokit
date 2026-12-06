@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
-import { type VerifyReply, verifyDocument } from '@examples/shared/api';
-import { injectSign, type KeyRef } from '@imzokit/angular';
+import { injectSign, type KeyRef, type VerifyResult, verifyDocument } from '@imzokit/angular';
 
 @Component({
   selector: 'app-sign-section',
@@ -25,7 +24,7 @@ export class SignSection {
   readonly selected = input<KeyRef | undefined>();
   protected readonly text = signal('Shartnoma №1. Tomonlar quyidagilarga kelishdilar…');
   protected readonly sign = injectSign(); // { run, pending(), error(), result() }
-  protected readonly verified = signal<VerifyReply | undefined>(undefined);
+  protected readonly verified = signal<VerifyResult | undefined>(undefined);
   protected readonly error = signal<string | undefined>(undefined);
 
   protected async signAndVerify(): Promise<void> {

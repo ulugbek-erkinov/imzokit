@@ -1,22 +1,21 @@
 <script lang="ts">
+import { MOCK } from '@examples/shared/imzo';
 import {
   describeStatus,
-  type LoginReply,
-  type VerifyReply,
+  type LoginResult,
+  type VerifyResult,
   verifyDocument,
-} from '@examples/shared/api';
-import { MOCK } from '@examples/shared/imzo';
-import { keyRefId, keyRefLabel } from '@imzokit/svelte';
+} from '@imzokit/svelte';
 import { imzo, keys, login, sign } from './imzo.ts';
 
 const { prompt } = login; // `$prompt`: QR code or deeplink for the E-IMZO app
 
 let chosen = $state<string>();
-const key = $derived($keys.find((k) => keyRefId(k) === chosen) ?? $keys[0]);
+const key = $derived($keys.find((k) => k.id === chosen) ?? $keys[0]);
 const desktop = $derived($imzo.channel === 'desktop');
 
 let text = $state('Shartnoma №1. Tomonlar quyidagilarga kelishdilar…');
-let verified = $state<VerifyReply>();
+let verified = $state<VerifyResult>();
 let error = $state<string>();
 
 async function signAndVerify() {
@@ -33,16 +32,16 @@ async function signAndVerify() {
 
 <h1>ImzoKit · Svelte</h1>
 <p class="status">
-  {describeStatus($imzo)}
+  {describeStatus($imzo).text}
   {#if MOCK}<span class="badge">demo</span>{/if}
 </p>
 
 <section>
   <h2>1. Kirish</h2>
   {#if desktop}
-    <select aria-label="Kalit" value={key ? keyRefId(key) : ''} onchange={(e) => (chosen = e.currentTarget.value)}>
-      {#each $keys as k (keyRefId(k))}
-        <option value={keyRefId(k)}>{keyRefLabel(k)}</option>
+    <select aria-label="Kalit" value={key ? key.id : ''} onchange={(e) => (chosen = e.currentTarget.value)}>
+      {#each $keys as k (k.id)}
+        <option value={k.id}>{k.label}</option>
       {/each}
     </select>
   {/if}

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { describeStatus } from '@examples/shared/api';
 import { MOCK } from '@examples/shared/imzo';
-import { injectImzo, injectKeys, keyRefId } from '@imzokit/angular';
+import { describeStatus, injectImzo, injectKeys } from '@imzokit/angular';
 import { LoginSection } from './login-section';
 import { SignSection } from './sign-section';
 
@@ -26,9 +25,9 @@ export class App {
   private readonly imzo = injectImzo(); // state as a signal
   protected readonly keys = injectKeys(); // keys as signals, loaded when E-IMZO is ready
   protected readonly chosen = signal<string | undefined>(undefined);
-  protected readonly status = computed(() => describeStatus(this.imzo.state()));
+  protected readonly status = computed(() => describeStatus(this.imzo.state()).text);
   protected readonly desktop = computed(() => this.imzo.state().channel === 'desktop');
   protected readonly key = computed(
-    () => this.keys.keys().find((k) => keyRefId(k) === this.chosen()) ?? this.keys.keys()[0],
+    () => this.keys.keys().find((k) => k.id === this.chosen()) ?? this.keys.keys()[0],
   );
 }

@@ -1,21 +1,21 @@
 import '@examples/shared/style.css';
-import { describeStatus, type LoginReply, verifyDocument } from '@examples/shared/api';
 import { imzoOptions, MOCK } from '@examples/shared/imzo';
 import {
   autoLoadKeys,
   createImzo,
   createLogin,
+  describeStatus,
   type KeyRef,
-  keyRefId,
-  keyRefLabel,
+  type LoginResult,
   type MobileEvent,
+  verifyDocument,
 } from '@imzokit/core';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // One store per page: it finds E-IMZO (or picks the mobile app on phones) and holds the keys.
 const store = createImzo(await imzoOptions());
-const login = createLogin<LoginReply>(store);
+const login = createLogin<LoginResult>(store);
 
 // Render the connection state and key list on every change.
 store.subscribe(render);
@@ -25,13 +25,11 @@ render();
 
 function render(): void {
   const s = store.getSnapshot();
-  $('status').textContent = describeStatus(s) + (MOCK ? '  · demo' : '');
+  $('status').textContent = describeStatus(s).text + (MOCK ? '  · demo' : '');
   const select = $<HTMLSelectElement>('keys');
   const current = select.value;
   select.replaceChildren(
-    ...s.keys.map(
-      (key) => new Option(keyRefLabel(key), keyRefId(key), false, keyRefId(key) === current),
-    ),
+    ...s.keys.map((key) => new Option(key.label, key.id, false, key.id === current)),
   );
   select.hidden = s.channel !== 'desktop';
   $<HTMLButtonElement>('login-key').hidden = s.channel !== 'desktop';
@@ -39,7 +37,7 @@ function render(): void {
 
 const selectedKey = (): KeyRef => {
   const id = $<HTMLSelectElement>('keys').value;
-  const key = store.getSnapshot().keys.find((k) => keyRefId(k) === id);
+  const key = store.getSnapshot().keys.find((k) => k.id === id);
   if (!key) throw new Error('Kalitni tanlang');
   return key;
 };
@@ -66,7 +64,7 @@ function showMobile(event: MobileEvent): void {
   if (event.type === 'done') box.replaceChildren();
 }
 
-function showUser({ user }: LoginReply): void {
+function showUser({ user }: LoginResult): void {
   $('user').innerHTML = '';
   const dl = document.createElement('dl');
   for (const [term, value] of [
