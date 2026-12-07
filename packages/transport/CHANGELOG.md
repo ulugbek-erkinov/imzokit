@@ -1,5 +1,12 @@
 # @imzokit/transport
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [7ec0d1e]
+  - @imzokit/protocol@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes

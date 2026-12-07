@@ -1,5 +1,13 @@
 # @imzokit/react-native
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [7ec0d1e]
+  - @imzokit/core@0.3.0
+  - @imzokit/mobile@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes

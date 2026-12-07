@@ -1,6 +1,6 @@
 {
   "name": "@imzokit/protocol",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Types, generated E-IMZO plugin manifest (v6.3.7), e-imzo-server status codes and errors for ImzoKit. Zero dependencies.",
   "keywords": [
     "e-imzo",

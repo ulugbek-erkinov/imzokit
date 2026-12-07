@@ -1,5 +1,12 @@
 # imzo-agnost
 
+## 2.0.2
+
+### Patch Changes
+
+- Updated dependencies [7ec0d1e]
+  - @imzokit/compat@0.3.0
+
 ## 2.0.1
 
 ### Patch Changes
