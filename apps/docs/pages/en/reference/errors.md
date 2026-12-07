@@ -21,6 +21,20 @@ Every failure is an `ImzoError` with a stable `code`.
 | `DOCUMENT_MISMATCH` | Signatures cover different documents |
 | `BACKEND_IN_BROWSER` | `@imzokit/server` was imported into browser code |
 
+
+## Messages for users
+
+Do not show error codes to users. `describeError()` turns any error (including backend replies 401, 429 and 503) into a plain sentence; `describeStatus()` describes the connection state (E-IMZO missing, access blocked, …) with a link when there is something to do.
+
+```ts
+import { describeError, describeStatus } from '@imzokit/react'; // or /vue, /angular, /svelte, /core
+
+const status = describeStatus(useImzo(), 'en');   // { text, tone, action? }
+describeError(login.error, 'en');                 // "Signature rejected: the certificate is invalid…"
+```
+
+Uzbek is the default language; pass `'ru'` or `'en'`. The technical detail stays in `error.reason` (E-IMZO's or e-imzo-server's own text), and the HTTP status of your backend's reply in `error.httpStatus`.
+
 ## e-imzo-server status codes
 
 Never show an `infrastructure` status to the user as an invalid signature.

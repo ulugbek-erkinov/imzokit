@@ -1,29 +1,32 @@
 <script setup lang="ts">
+import { MOCK } from '@examples/shared/imzo';
 import {
   describeStatus,
-  type LoginReply,
-  type VerifyReply,
+  type LoginResult,
+  useImzo,
+  useKeys,
+  useLogin,
+  useSign,
+  type VerifyResult,
   verifyDocument,
-} from '@examples/shared/api';
-import { MOCK } from '@examples/shared/imzo';
-import { keyRefId, keyRefLabel, useImzo, useKeys, useLogin, useSign } from '@imzokit/vue';
+} from '@imzokit/vue';
 
 const { state } = useImzo(); // reactive connection state
 const { keys } = useKeys(); // desktop keys, loaded when E-IMZO is ready
-const login = useLogin<LoginReply>(); // challenge → sign → POST /api/auth/login
+const login = useLogin<LoginResult>(); // challenge → sign → POST /api/auth/login
 const sign = useSign();
 
 const chosen = ref<string>();
-const key = computed(() => keys.value.find((k) => keyRefId(k) === chosen.value) ?? keys.value[0]);
+const key = computed(() => keys.value.find((k) => k.id === chosen.value) ?? keys.value[0]);
 const keyId = computed({
-  get: () => (key.value ? keyRefId(key.value) : undefined),
+  get: () => (key.value ? key.value.id : undefined),
   set: (id) => (chosen.value = id),
 });
 const desktop = computed(() => state.value.channel === 'desktop');
 const user = computed(() => login.result.value?.user);
 
 const text = ref('Shartnoma №1. Tomonlar quyidagilarga kelishdilar…');
-const verified = ref<VerifyReply>();
+const verified = ref<VerifyResult>();
 const error = ref<string>();
 
 async function signAndVerify() {
@@ -39,12 +42,12 @@ async function signAndVerify() {
 </script>
 
 <template>
-  <p class="status">{{ describeStatus(state) }} <span v-if="MOCK" class="badge">demo</span></p>
+  <p class="status">{{ describeStatus(state).text }} <span v-if="MOCK" class="badge">demo</span></p>
 
   <section>
     <h2>1. Kirish</h2>
     <select v-if="desktop" v-model="keyId" aria-label="Kalit">
-      <option v-for="k in keys" :key="keyRefId(k)" :value="keyRefId(k)">{{ keyRefLabel(k) }}</option>
+      <option v-for="k in keys" :key="k.id" :value="k.id">{{ k.label }}</option>
     </select>
     <p class="row">
       <button v-if="desktop" type="button" :disabled="login.pending.value || !key" @click="key && login.run(key).catch(() => {})">

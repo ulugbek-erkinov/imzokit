@@ -1,6 +1,6 @@
 import { fixtures, mockEimzo, mockEimzoServer, readMockPkcs7 } from '@imzokit/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createImzo, type ImzoSnapshot } from '../src/index.ts';
+import { autoLoadKeys, createImzo, type ImzoSnapshot } from '../src/index.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -56,8 +56,57 @@ describe('ImzoStore', () => {
     });
     const phone = createImzo({ mobile: '/frontend/mobile' });
     expect(await phone.connect()).toMatchObject({ channel: 'mobile', desktop: 'skipped' });
-    const none = createImzo({ desktop: { transport: mockEimzo({ offline: true }) } });
+    const none = createImzo({
+      desktop: { transport: mockEimzo({ offline: true }) },
+      mobile: false,
+    });
     expect(await none.connect()).toMatchObject({ status: 'unavailable', channel: undefined });
+  });
+
+  it('offers the ID-card flow by default when desktop E-IMZO is missing', async () => {
+    const store = createImzo({ desktop: { transport: mockEimzo({ offline: true }) } });
+    expect(await store.connect()).toMatchObject({
+      status: 'ready',
+      channel: 'mobile',
+      desktop: 'not-installed',
+    });
+  });
+
+  it('asks E-IMZO for the key list once, however many components want it', async () => {
+    const eimzo = mockEimzo({ pfx: [fixtures.pfx.valid] });
+    const store = createImzo({ desktop: { transport: eimzo } });
+    const stops = [autoLoadKeys(store), autoLoadKeys(store), autoLoadKeys(store)];
+    await store.connect();
+    await Promise.all([store.ensureKeys(), store.refreshKeys(), store.ensureKeys()]);
+    expect(
+      eimzo.calls.filter((c) => c.plugin === 'pfx' && c.name === 'list_all_certificates'),
+    ).toHaveLength(1);
+    expect(store.getSnapshot().keys).toHaveLength(1);
+    for (const stop of stops) stop();
+    // An explicit refresh after loading asks again.
+    await store.refreshKeys();
+    expect(
+      eimzo.calls.filter((c) => c.plugin === 'pfx' && c.name === 'list_all_certificates'),
+    ).toHaveLength(2);
+  });
+
+  it('connect() after connecting does not probe again; reconnect() does', async () => {
+    const eimzo = mockEimzo();
+    const store = createImzo({ desktop: { transport: eimzo } });
+    await store.connect();
+    await store.connect();
+    expect(eimzo.calls.filter((c) => c.name === 'version')).toHaveLength(1);
+    await store.reconnect();
+    expect(eimzo.calls.filter((c) => c.name === 'version')).toHaveLength(2);
+  });
+
+  it('a connect() in flight cannot revive a disposed store', async () => {
+    const store = createImzo({ desktop: { transport: mockEimzo() } });
+    const pending = store.connect();
+    await store.dispose();
+    await pending;
+    expect(store.getSnapshot()).toMatchObject({ status: 'idle', channel: undefined });
+    expect(store.desktop).toBeUndefined();
   });
 
   it('shares one connection attempt between concurrent callers', async () => {

@@ -9,24 +9,28 @@ npm i @imzokit/elements
 ## Usage
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@imzokit/elements@0/dist/imzokit.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@imzokit/elements@0.3/dist/imzokit.iife.js"></script>
 
-<imzo-status lang="uz"></imzo-status>
+<!-- The whole sign-in: E-IMZO status, keys, ID-card QR, readable errors -->
+<imzo-login lang="uz"></imzo-login>
+
+<script>
+  document.querySelector('imzo-login')
+    .addEventListener('imzo-login', (e) => location.assign('/cabinet')); // e.detail.user
+</script>
+
+<!-- Or build your own layout from the smaller elements: -->
+<imzo-status></imzo-status>
 <imzo-key-picker id="keys"></imzo-key-picker>
 <imzo-sign-button for="keys" data="Hujjat matni"></imzo-sign-button>
 <imzo-mobile-qr></imzo-mobile-qr>
-
-<script type="module">
-  ImzoKit.configureImzo({ mobile: '/frontend/mobile' });
-  document.querySelector('imzo-sign-button')
-    .addEventListener('imzo-signed', (e) => fetch('/api/documents/verify', { /* e.detail.pkcs7 */ }));
-</script>
 ```
 
 ## API
 
 | | |
 | --- | --- |
+| `<imzo-login>` | The whole sign-in: status, keys, key and ID-card buttons, QR, errors; emits `imzo-login` with `{ user }`. Attributes: `login-url`, `mobile-login-url`, `challenge-url`, `lang` |
 | `<imzo-status>` | Tells the user what to do: install, allow, update E-IMZO |
 | `<imzo-key-picker>` | Lists keys; `.value` is the chosen key |
 | `<imzo-sign-button for data>` | Signs; fires `imzo-signed` / `imzo-error` |

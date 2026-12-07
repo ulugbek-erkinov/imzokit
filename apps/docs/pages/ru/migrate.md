@@ -15,3 +15,22 @@ description: "Пошаговый переход с imzo-agnost 1.x на ImzoKit:
 3. Уберите `sessionManager` и идентификаторы ключей из localStorage: ImzoKit хранит их только в памяти (`KeyRing`).
 4. Перенесите проверку PKCS#7 из браузера на бэкенд: `server.verifyAttached()`.
 <<< @/../snippets/code/migrateCli.sh
+
+## ImzoKit 0.2 → 0.3
+
+| 0.2 | 0.3 |
+| --- | --- |
+| `key.cert.cn` | `key.name` (заглавными) или `key.label` |
+| `key.cert.pinfl` | `key.pinfl` |
+| `key.cert.uid` | `key.tin` — ИНН физлица |
+| `key.cert.tin` (это был ИНН организации!) | `key.organizationTin` |
+| `key.cert.organization`, `.title`, `.validTo` | `key.organization`, `key.title`, `key.validTo` |
+| `isExpired(key.cert)` | `key.expired` |
+| `key.name` (было имя файла) | `key.fileName` (устарело) или `key.locations` |
+| `keyRefId(key)`, `keyRefLabel(key)` | `key.id`, `key.label` (функции тоже работают) |
+| `createImzo({ mobile: '/frontend/mobile' })` | Не нужно: это значение по умолчанию. Отключить: `mobile: false` |
+| `useLogin<{ user: Person }>()` | `useLogin()` |
+| 5 маршрутов вручную + `imzoFrontendProxy` | `app.use(imzokit({ server, host }))` |
+| `error.status === 401` (ответ бэкенда) | `error.httpStatus === 401`; текст — `describeError(error)` |
+
+`key.cert`, `key.disk`, `key.path` и `key.alias` читаются ещё одну минорную версию (в JSON и логах их больше нет), затем будут удалены. **Внимание:** в 0.2 `cert.tin` был ИНН организации; если вы его сохраняете, переходите на `organizationTin`.

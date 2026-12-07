@@ -22,6 +22,7 @@ import {
   type KeyRef,
   type LoginEndpoints,
   type LoginOptions,
+  type LoginResult,
   type LoginTarget,
   type MobileDone,
   type MobileEvent,
@@ -153,7 +154,7 @@ export function injectMobileSign(): InjectedAction<
  * The whole login: challenge, sign (desktop key or the E-IMZO mobile app), send to your backend.
  * `result()` is your backend's JSON; `prompt()` is the QR code or deeplink to show for the app.
  */
-export function injectLogin<U = unknown>(
+export function injectLogin<U = LoginResult>(
   endpoints?: LoginEndpoints,
 ): InjectedAction<[target: LoginTarget, options?: LoginOptions], U> & InjectedMobile {
   const login = createLogin<U>(inject(IMZO), endpoints);

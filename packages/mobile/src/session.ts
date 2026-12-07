@@ -1,5 +1,5 @@
 import type { BytesLike } from '@imzokit/gost';
-import { describeStatus, ImzoError, MOBILE_FRONTEND_STATUS } from '@imzokit/protocol';
+import { describeStatus, ImzoError, isImzoError, MOBILE_FRONTEND_STATUS } from '@imzokit/protocol';
 import { buildMobileCode, deeplinkUrl, hashForMobile, isMobileDevice } from './code.ts';
 import { encodeQr, qrToSvg } from './qr.ts';
 
@@ -72,6 +72,9 @@ async function post<T>(
     });
   return (await response.json()) as T;
 }
+
+/** Consecutive failed status polls tolerated before the session gives up. */
+const MAX_POLL_FAILURES = 3;
 
 /** Wait, but wake up early when the tab becomes visible again (the user returns from E-IMZO). */
 function nap(ms: number, signal: AbortSignal): Promise<void> {
@@ -149,17 +152,25 @@ export async function* mobileSession(
     }
 
     const started = Date.now();
+    let failures = 0;
     for (
       let attempt = 1, wait = minMs;
       ;
       attempt++, wait = Math.min(maxMs, Math.round(wait * 1.5))
     ) {
-      const { status, message } = await post<{ status: number; message?: string | null }>(
-        endpoints,
-        'status',
-        new URLSearchParams({ documentId }),
-        signal,
-      );
+      let reply: { status: number; message?: string | null };
+      try {
+        reply = await post(endpoints, 'status', new URLSearchParams({ documentId }), signal);
+        failures = 0;
+      } catch (error) {
+        // Phones switch networks while the user is in the E-IMZO app: ride out a few blips.
+        if (signal.aborted || !isImzoError(error, 'NETWORK') || ++failures > MAX_POLL_FAILURES) {
+          throw error;
+        }
+        await nap(wait, signal);
+        continue;
+      }
+      const { status, message } = reply;
       if (status === 1) {
         const done: MobileDone = { type: 'done', siteId, documentId };
         yield done;

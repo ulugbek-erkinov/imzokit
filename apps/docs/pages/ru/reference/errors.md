@@ -21,6 +21,20 @@ description: "Коды ImzoError и статусы e-imzo-server (-1, -10, -20, 
 | `DOCUMENT_MISMATCH` | Подписи относятся к разным документам |
 | `BACKEND_IN_BROWSER` | `@imzokit/server` импортирован в браузерный код |
 
+
+## Сообщения для пользователя
+
+Не показывайте пользователю коды ошибок. `describeError()` превращает любую ошибку (включая ответы бэкенда 401, 429 и 503) в понятную фразу; `describeStatus()` описывает состояние подключения (E-IMZO не установлен, доступ заблокирован, …) со ссылкой, если нужно что-то сделать.
+
+```ts
+import { describeError, describeStatus } from '@imzokit/react'; // или /vue, /angular, /svelte, /core
+
+const status = describeStatus(useImzo(), 'ru');   // { text, tone, action? }
+describeError(login.error, 'ru');                 // "Подпись не принята: сертификат недействителен…"
+```
+
+По умолчанию язык узбекский; передайте `'ru'` или `'en'`. Технические детали — в `error.reason` (исходный текст E-IMZO или e-imzo-server), HTTP-статус ответа бэкенда — в `error.httpStatus`.
+
 ## Коды статуса e-imzo-server
 
 Никогда не показывайте статус `infrastructure` пользователю как неверную подпись.

@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { type VerifyReply, verifyDocument } from '@examples/shared/api';
-import { type KeyRef, useSign } from '@imzokit/vue';
+import { type KeyRef, useSign, type VerifyResult, verifyDocument } from '@imzokit/vue';
 import { ref } from 'vue';
 
 const props = defineProps<{ selected: KeyRef | undefined }>();
 const text = ref('Shartnoma №1. Tomonlar quyidagilarga kelishdilar…');
 const sign = useSign(); // { run, pending, error, result }
-const verified = ref<VerifyReply>();
+const verified = ref<VerifyResult>();
 const error = ref<string>();
 
 async function signAndVerify() {

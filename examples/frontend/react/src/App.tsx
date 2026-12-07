@@ -1,13 +1,13 @@
-import { describeStatus, type LoginReply, verifyDocument } from '@examples/shared/api';
 import { MOCK } from '@examples/shared/imzo';
 import {
+  describeStatus,
   type KeyRef,
-  keyRefId,
-  keyRefLabel,
+  type LoginResult,
   useImzo,
   useKeys,
   useLogin,
   useSign,
+  verifyDocument,
 } from '@imzokit/react';
 import { useState } from 'react';
 import { MobilePrompt } from './MobilePrompt.tsx';
@@ -17,14 +17,14 @@ export function App() {
   const imzo = useImzo(); // connection state: status, channel, version, keys…
   const { keys } = useKeys(); // desktop keys, loaded when E-IMZO is ready
   const [keyId, setKeyId] = useState<string>();
-  const key: KeyRef | undefined = keys.find((k) => keyRefId(k) === keyId) ?? keys[0];
+  const key: KeyRef | undefined = keys.find((k) => k.id === keyId) ?? keys[0];
   const desktop = imzo.channel === 'desktop';
 
   return (
     <>
       <h1>ImzoKit · React</h1>
       <p className="status">
-        {describeStatus(imzo)} {MOCK && <span className="badge">demo</span>}
+        {describeStatus(imzo).text} {MOCK && <span className="badge">demo</span>}
       </p>
       <LoginSection keys={keys} selected={key} onSelect={setKeyId} desktop={desktop} />
       <SignSection selected={key} />
@@ -41,7 +41,7 @@ function LoginSection(props: {
   desktop: boolean;
 }) {
   // Challenge → sign → POST /api/auth/login (or the E-IMZO app via QR / deeplink).
-  const login = useLogin<LoginReply>();
+  const login = useLogin<LoginResult>();
   const user = login.result?.user;
 
   return (
@@ -50,12 +50,12 @@ function LoginSection(props: {
       {props.desktop && (
         <select
           aria-label="Kalit"
-          value={props.selected ? keyRefId(props.selected) : ''}
+          value={props.selected ? props.selected.id : ''}
           onChange={(e) => props.onSelect(e.target.value)}
         >
           {props.keys.map((k) => (
-            <option key={keyRefId(k)} value={keyRefId(k)}>
-              {keyRefLabel(k)}
+            <option key={k.id} value={k.id}>
+              {k.label}
             </option>
           ))}
         </select>

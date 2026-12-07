@@ -5,7 +5,7 @@ description: "Hono backendida E-IMZO imzosini tekshirish: kirish (challenge), ID
 
 # Hono bilan E-IMZO
 
-`createImzoHandlers` tayyor endpoint mantigʻini beradi (kirish, mobil kirish, hujjatni tekshirish, health). U natijani 200/400/401/503 statuslariga oʻgiradi. `/frontend/*` proksi esa faqat ruxsat etilgan yoʻllarni uzatadi. Freymvorkda faqat marshrutlarni ulash qoladi.
+`createImzoApp()` hamma E-IMZO yoʻllarini bitta Fetch handler da beradi: `/frontend/*` proksi, kirish, ID-karta bilan kirish, hujjatni tekshirish va health. Boshqa yoʻllar uchun `undefined` qaytaradi, shuning uchun routeringiz davom etadi. Xuddi shu kod Node, Bun, Deno va Cloudflare Workers da ishlaydi.
 
 ::: tip
 Bu kod har bir PR da bir xil kontrakt testidan oʻtadi (`examples/e2e`).

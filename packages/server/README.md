@@ -1,6 +1,6 @@
 # @imzokit/server
 
-E-IMZO server SDK: verify signatures with e-imzo-server, ready login and verification endpoints, a safe /frontend proxy.
+E-IMZO server SDK: every E-IMZO route in one line, a typed e-imzo-server client and a safe /frontend proxy.
 
 ```sh
 npm i @imzokit/server
@@ -9,23 +9,33 @@ npm i @imzokit/server
 ## Usage
 
 ```ts
-import { createImzoHandlers, createImzoServer } from '@imzokit/server';
-import { imzoFrontendProxy } from '@imzokit/server/express';
+import express from 'express';
+import { imzokit } from '@imzokit/server/express';
 
-const eimzo = createImzoServer({ baseUrl: 'http://e-imzo-server:8080', host: 'example.uz' });
-const api = createImzoHandlers(eimzo);
+const app = express();
+app.use(
+  imzokit({
+    server: 'http://e-imzo-server:8080', // private network only
+    host: 'example.uz',                   // your domain, sent as Host
+    onLogin: (user, req: express.Request) => {
+      req.session.user = user; // { name, pinfl, tin, organization, organizationTin, title }
+    },
+  }),
+);
+// Mounts /frontend/* (allowlist), POST /api/auth/login, POST /api/auth/mobile,
+// POST /api/documents/verify, GET /api/health.
 
-app.use(imzoFrontendProxy({ upstream: 'http://e-imzo-server:8080', host: 'example.uz' }));
-app.post('/api/auth/login', express.text({ type: '*/*' }), async (req, res) => {
-  const { status, body } = await api.login(req.body, { userIp: req.ip ?? '' }); // 200 · 400 · 401 · 503
-  res.status(status).json(body); // body.user = { name, pinfl, tin, … }
-});
+// Hono, Next.js, Bun, Deno, Workers:
+// const imzo = createImzoApp({ server, host });
+// const response = await imzo.fetch(request); // undefined for other paths
 ```
 
 ## API
 
 | | |
 | --- | --- |
+| `imzokit({ server, host, onLogin })` · `/express` | Every route in one Express/Connect middleware; `onLogin(user, req, res)` creates your session |
+| `createImzoApp({ server, host })` | The same routes as `app.fetch(request)` for Fetch runtimes, or `app.handle()` for anything else |
 | `createImzoServer({ baseUrl, host })` | `challenge`, `auth`, `timestamp`, `verifyAttached`, `verifyDetached`, `join`, `mobile.*`, `health` — results are `ok` / `rejected` / `infrastructure` |
 | `createImzoHandlers(server)` | `login`, `mobileLogin`, `verifyDocument`, `health` → `{ status: 200·400·401·503, body }` for any framework |
 | `createFrontendProxy` · `/express` | Forwards only the browser routes, adds `Host` and `X-Real-IP`, answers 503 when e-imzo-server is down |

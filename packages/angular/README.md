@@ -9,28 +9,30 @@ npm i @imzokit/angular
 ## Usage
 
 ```ts
-// main.ts: bootstrapApplication(App, { providers: [provideImzo({ mobile: '/frontend/mobile' })] })
+// main.ts: bootstrapApplication(App, { providers: [provideImzo()] })
 import { Component } from '@angular/core';
-import { injectKeys, injectLogin, keyRefId, keyRefLabel } from '@imzokit/angular';
+import { describeError, injectKeys, injectLogin } from '@imzokit/angular';
 
 @Component({
   selector: 'app-login',
   template: `
     @if (login.result(); as reply) {
-      <p>Salom, {{ reply.user.name }}</p>
+      <p>Xush kelibsiz, {{ reply.user.name }}</p>
     } @else {
-      @for (key of keys.keys(); track keyRefId(key)) {
-        <button (click)="login.run(key)">{{ keyRefLabel(key) }}</button>
+      @for (key of keys.keys(); track key.id) {
+        <button [disabled]="key.expired" (click)="login.run(key)">{{ key.label }}</button>
       }
       <button (click)="login.run('mobile')">E-IMZO ilovasi (ID-karta)</button>
+      @if (login.error(); as error) {
+        <p role="alert">{{ describeError(error) }}</p>
+      }
     }
   `,
 })
 export class Login {
   protected readonly keys = injectKeys(); // signals
-  protected readonly login = injectLogin<{ user: { name: string } }>();
-  protected readonly keyRefId = keyRefId;
-  protected readonly keyRefLabel = keyRefLabel;
+  protected readonly login = injectLogin(); // result: { user: Person }
+  protected readonly describeError = describeError;
 }
 ```
 

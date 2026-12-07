@@ -2,7 +2,7 @@
  * imzo-agnost 1.x API on top of ImzoKit, so existing apps keep working while they migrate.
  * Every entry point logs one deprecation notice. See https://ulugbek-erkinov.github.io/imzokit/migrate/
  */
-import { connectDesktop, type DesktopClient, type KeyRef } from '@imzokit/desktop';
+import { connectDesktop, type DesktopClient, type KeyRef, keySource } from '@imzokit/desktop';
 import { toBase64, utf8 } from '@imzokit/gost';
 import { type EimzoReply, isExpired } from '@imzokit/protocol';
 import { autoTransport, type Transport } from '@imzokit/transport';
@@ -88,13 +88,14 @@ export interface LegacyKeyItem {
 }
 
 const toLegacy = (ref: KeyRef): LegacyKeyItem | undefined => {
-  if (ref.kind !== 'pfx' && ref.kind !== 'ytks' && ref.kind !== 'ftjc') return undefined;
-  const c = ref.cert;
+  const source = keySource(ref);
+  if (source.kind !== 'pfx' && source.kind !== 'ytks' && source.kind !== 'ftjc') return undefined;
+  const c = source.cert;
   return {
-    type: ref.kind,
-    ...(ref.kind === 'ftjc'
-      ? { cardUID: ref.cardUID }
-      : { disk: ref.disk, path: ref.path, name: ref.name, alias: ref.alias }),
+    type: source.kind,
+    ...(source.kind === 'ftjc'
+      ? { cardUID: source.cardUID }
+      : { disk: source.disk, path: source.path, name: source.name, alias: source.alias }),
     serialNumber: c.serialNumber ?? '',
     validFrom: c.validFrom,
     validTo: c.validTo,

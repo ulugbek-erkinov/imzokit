@@ -1,53 +1,36 @@
 import {
+  createLogin,
+  describeError,
+  describeStatus,
   type ImzoSnapshot,
-  isExpired,
   isImzoError,
   type KeyRef,
   keyRefId,
   keyRefLabel,
+  type LoginResult,
+  type MobileEvent,
   type MobileIntent,
 } from '@imzokit/core';
 import { encodeQr, qrPath } from '@imzokit/mobile';
 import { h, ImzoElement } from './base.ts';
-import { EIMZO_DOWNLOAD_URL, t } from './i18n.ts';
+import { t } from './i18n.ts';
 
 /** `<imzo-status>`: what the user needs to do before signing (install E-IMZO, allow access, ...). */
 export class ImzoStatusElement extends ImzoElement {
   protected render(s: ImzoSnapshot): Node[] {
-    const lang = this.locale;
-    const message = (key: Parameters<typeof t>[1], part = 'message') =>
-      h('p', { part }, t(lang, key, { version: s.version ?? '' }));
-    if (s.status === 'idle' || s.status === 'connecting') return [message('connecting')];
-    if (s.channel === 'desktop') return [message('ready')];
-    switch (s.desktop) {
-      case 'not-installed':
-        return [
-          message(
-            s.channel === 'mobile' ? 'mobileReady' : 'notInstalled',
-            s.channel ? 'message' : 'message error',
-          ),
-          h(
-            'a',
-            { part: 'link', href: EIMZO_DOWNLOAD_URL, target: '_blank', rel: 'noopener' },
-            t(lang, 'download'),
-          ),
-        ];
-      case 'permission-denied':
-        return [message('permissionDenied', 'message error')];
-      case 'outdated':
-        return [
-          message('outdated', 'message error'),
-          h(
-            'a',
-            { part: 'link', href: EIMZO_DOWNLOAD_URL, target: '_blank', rel: 'noopener' },
-            t(lang, 'download'),
-          ),
-        ];
-      case 'api-key-rejected':
-        return [message('apiKeyRejected', 'message error')];
-      default:
-        return [message(s.channel === 'mobile' ? 'mobileReady' : 'unavailable')];
+    const status = describeStatus(s, this.locale);
+    const part = status.tone === 'warning' || status.tone === 'error' ? 'message error' : 'message';
+    const nodes: Node[] = [h('p', { part, 'data-tone': status.tone }, status.text)];
+    if (status.action) {
+      nodes.push(
+        h(
+          'a',
+          { part: 'link', href: status.action.href, target: '_blank', rel: 'noopener' },
+          status.action.label,
+        ),
+      );
     }
+    return nodes;
   }
 }
 
@@ -79,7 +62,9 @@ export class ImzoKeyPickerElement extends ImzoElement {
       const kinds = this.getAttribute('kinds')?.split(/\s+/).filter(Boolean) as
         | KeyRef['kind'][]
         | undefined;
-      void this.store.refreshKeys(kinds ? { kinds } : undefined).catch(() => undefined);
+      void (kinds ? this.store.refreshKeys({ kinds }) : this.store.ensureKeys()).catch(
+        () => undefined,
+      );
     }
     if (s.keysLoading && s.keys.length === 0) return [h('p', { part: 'message' }, '…')];
     if (s.keys.length === 0) return [h('p', { part: 'message' }, t(this.locale, 'noKeys'))];
@@ -87,8 +72,7 @@ export class ImzoKeyPickerElement extends ImzoElement {
     const fieldset = h('fieldset', { part: 'list' });
     for (const key of s.keys) {
       const id = keyRefId(key);
-      const cert = 'cert' in key ? key.cert : undefined;
-      const expired = cert ? isExpired(cert) : false;
+      const expired = key.expired;
       const input = h('input', {
         type: 'radio',
         name: 'imzo-key',
@@ -100,9 +84,9 @@ export class ImzoKeyPickerElement extends ImzoElement {
         this.#value = key;
         this.emit('imzo-key-change', key);
       });
-      const details = cert
-        ? `${cert.pinfl ?? cert.tin ?? ''} · ${expired ? t(this.locale, 'expired') : `${t(this.locale, 'validTo')} ${cert.validTo?.toLocaleDateString() ?? ''}`}`
-        : '';
+      const details = key.hardware
+        ? ''
+        : `${key.pinfl ?? key.organizationTin ?? ''} · ${expired ? t(this.locale, 'expired') : `${t(this.locale, 'validTo')} ${key.validTo?.toLocaleDateString() ?? ''}`}`;
       fieldset.append(
         h(
           'label',
@@ -222,6 +206,192 @@ export class ImzoMobileQrElement extends ImzoElement {
   }
 }
 
+/**
+ * `<imzo-login>`: the whole sign-in in one tag. Shows the connection state (with the download
+ * link when E-IMZO is missing), the user's keys, "Sign in with a key" and "E-IMZO app (ID card)"
+ * buttons, the QR code or deeplink, and readable errors. Talks to the routes `@imzokit/server`
+ * mounts; change them with `login-url`, `mobile-login-url` and `challenge-url`.
+ *
+ * Emits `imzo-login` with your backend's JSON (`{ user }`), or `imzo-error`.
+ *
+ * @example
+ * <imzo-login lang="uz"></imzo-login>
+ * <script>
+ *   document.querySelector('imzo-login')
+ *     .addEventListener('imzo-login', (e) => location.assign('/cabinet'));
+ * </script>
+ */
+export class ImzoLoginElement extends ImzoElement {
+  #keyId: string | undefined;
+  #busy: 'key' | 'mobile' | undefined;
+  #error: unknown;
+  #user: LoginResult['user'] | undefined;
+  #mobile: MobileEvent | undefined;
+  #remaining: number | undefined;
+
+  constructor() {
+    super(`
+      :host { display: grid; gap: .75em; }
+      .row { display: flex; flex-wrap: wrap; gap: .5em; }
+      select { font: inherit; padding: .45em; border-radius: var(--imzo-radius, 8px); border: 1px solid var(--imzo-border, #d0d5dd); min-width: 16em; }
+      button.secondary { background: transparent; color: var(--imzo-accent, #0b6bcb); }
+      [part~="status"][data-tone="warning"], [part~="status"][data-tone="error"] { color: var(--imzo-error-color, #b42318); }
+      svg { width: var(--imzo-qr-size, 220px); height: auto; display: block; }
+    `);
+  }
+
+  #login() {
+    const challenge = this.getAttribute('challenge-url');
+    const login = this.getAttribute('login-url');
+    const mobileLogin = this.getAttribute('mobile-login-url');
+    return createLogin<LoginResult>(this.store, {
+      ...(challenge ? { challenge } : {}),
+      ...(login ? { login } : {}),
+      ...(mobileLogin ? { mobileLogin } : {}),
+    });
+  }
+
+  async #run(target: KeyRef | 'mobile'): Promise<void> {
+    this.#busy = target === 'mobile' ? 'mobile' : 'key';
+    this.#error = undefined;
+    this.#mobile = undefined;
+    this.update();
+    try {
+      const result = await this.#login()(target, {
+        onEvent: (event) => {
+          if (event.type === 'qr' || event.type === 'deeplink') this.#mobile = event;
+          if (event.type === 'waiting') this.#remaining = event.remainingMs;
+          this.update();
+        },
+      });
+      this.#user = result.user;
+      this.emit('imzo-login', result);
+    } catch (error) {
+      this.#error = error;
+      this.emit('imzo-error', error);
+    } finally {
+      this.#busy = undefined;
+      this.#mobile = undefined;
+      this.#remaining = undefined;
+      this.update();
+    }
+  }
+
+  protected render(s: ImzoSnapshot): Node[] {
+    const lang = this.locale;
+    if (this.#user) {
+      return [h('p', { part: 'message success' }, t(lang, 'signedIn', { name: this.#user.name }))];
+    }
+    const status = describeStatus(s, lang);
+    const nodes: Node[] = [
+      h(
+        'p',
+        { part: 'message status', 'data-tone': status.tone },
+        status.text,
+        status.action &&
+          h(
+            'span',
+            {},
+            ' ',
+            h(
+              'a',
+              { part: 'link', href: status.action.href, target: '_blank', rel: 'noopener' },
+              status.action.label,
+            ),
+          ),
+      ),
+    ];
+    if (s.status === 'idle' || s.status === 'connecting') return nodes;
+
+    const row = h('div', { class: 'row' });
+    if (s.channel === 'desktop') {
+      if (s.status === 'ready') void this.store.ensureKeys().catch(() => undefined);
+      const usable = s.keys.filter((k) => !k.expired);
+      if (usable.length === 0) {
+        nodes.push(h('p', { part: 'message' }, s.keysLoading ? '…' : t(lang, 'noKeys')));
+      } else {
+        const selected = usable.find((k) => k.id === this.#keyId) ?? usable[0];
+        const select = h('select', {
+          part: 'select',
+          'aria-label': t(lang, 'selectKey'),
+        }) as HTMLSelectElement;
+        for (const key of usable) {
+          const option = h('option', { value: key.id }, keyRefLabel(key)) as HTMLOptionElement;
+          option.selected = key === selected;
+          select.append(option);
+        }
+        select.addEventListener('change', () => {
+          this.#keyId = select.value;
+        });
+        const button = h(
+          'button',
+          { part: 'button', type: 'button', disabled: this.#busy !== undefined },
+          t(lang, this.#busy === 'key' ? 'signingIn' : 'loginWithKey'),
+        );
+        button.addEventListener('click', () => {
+          const key = usable.find((k) => k.id === (this.#keyId ?? select.value)) ?? selected;
+          if (key) void this.#run(key);
+        });
+        row.append(select, button);
+      }
+    }
+    // After installing or allowing E-IMZO the user should not have to reload the page.
+    const canRetry =
+      s.desktop === 'not-installed' || s.desktop === 'permission-denied' || s.status !== 'ready';
+    if (s.status === 'ready') {
+      const app = h(
+        'button',
+        {
+          part: 'button secondary',
+          class: s.channel === 'desktop' ? 'secondary' : undefined,
+          type: 'button',
+          disabled: this.#busy !== undefined,
+        },
+        t(lang, 'loginWithApp'),
+      );
+      app.addEventListener('click', () => void this.#run('mobile'));
+      row.append(app);
+    }
+    if (canRetry) {
+      const again = h(
+        'button',
+        {
+          part: 'button secondary',
+          class: 'secondary',
+          type: 'button',
+          disabled: this.#busy !== undefined,
+        },
+        t(lang, 'tryAgain'),
+      );
+      again.addEventListener('click', () => void this.store.reconnect());
+      row.append(again);
+    }
+    nodes.push(row);
+
+    const prompt = this.#mobile;
+    if (prompt?.type === 'qr') {
+      nodes.push(qrSvg(prompt.code), h('p', { part: 'message' }, t(lang, 'scanQr')));
+    } else if (prompt?.type === 'deeplink') {
+      nodes.push(h('a', { part: 'link button', href: prompt.url }, t(lang, 'openApp')));
+    }
+    if (prompt && this.#remaining !== undefined) {
+      nodes.push(
+        h(
+          'p',
+          { part: 'message' },
+          t(lang, 'waiting', { seconds: Math.ceil(this.#remaining / 1000) }),
+        ),
+      );
+    }
+    if (this.#error) {
+      nodes.push(
+        h('p', { part: 'message error', role: 'alert' }, describeError(this.#error, lang)),
+      );
+    }
+    return nodes;
+  }
+}
+
 /** Build the QR as SVG DOM nodes (no innerHTML). */
 function qrSvg(code: string): SVGSVGElement {
   const qr = encodeQr(code);
@@ -245,6 +415,7 @@ function qrSvg(code: string): SVGSVGElement {
 }
 
 const TAGS = {
+  'imzo-login': ImzoLoginElement,
   'imzo-status': ImzoStatusElement,
   'imzo-key-picker': ImzoKeyPickerElement,
   'imzo-sign-button': ImzoSignButtonElement,

@@ -9,25 +9,28 @@ npm i @imzokit/react
 ## Usage
 
 ```tsx
-import { ImzoProvider, keyRefId, keyRefLabel, useKeys, useLogin } from '@imzokit/react';
+import { describeError, ImzoProvider, useKeys, useLogin } from '@imzokit/react';
 
 function Login() {
-  const { keys } = useKeys(); // desktop E-IMZO keys
-  const login = useLogin<{ user: { name: string } }>(); // challenge → sign → your backend
-  if (login.result) return <p>Salom, {login.result.user.name}</p>;
+  const { keys } = useKeys(); // desktop E-IMZO keys: { id, label, name, pinfl, expired, … }
+  const login = useLogin(); // challenge → sign → your backend → { user: Person }
+  if (login.result) return <p>Xush kelibsiz, {login.result.user.name}</p>;
   return (
     <>
       {keys.map((key) => (
-        <button key={keyRefId(key)} onClick={() => login.run(key)}>{keyRefLabel(key)}</button>
+        <button key={key.id} disabled={key.expired} onClick={() => login.run(key)}>
+          {key.label}
+        </button>
       ))}
       <button onClick={() => login.run('mobile')}>E-IMZO ilovasi (ID-karta)</button>
       {login.prompt?.type === 'qr' && <div dangerouslySetInnerHTML={{ __html: login.prompt.svg }} />}
+      {login.error && <p role="alert">{describeError(login.error)}</p>}
     </>
   );
 }
 
 export const App = () => (
-  <ImzoProvider options={{ mobile: '/frontend/mobile' }}>
+  <ImzoProvider>
     <Login />
   </ImzoProvider>
 );
@@ -39,8 +42,9 @@ export const App = () => (
 | --- | --- |
 | `<ImzoProvider options store>` | Creates the store, finds E-IMZO on mount, unloads keys on unmount |
 | `useImzo()` | `{ status, channel, desktop, version, keys, error }` |
-| `useKeys()` | `{ keys, loading, refresh }`, loaded once desktop E-IMZO is ready |
-| `useLogin<U>(endpoints?)` | `{ run(key | "mobile"), pending, error, result, prompt, event, reset }` |
+| `useKeys()` | `{ keys, loading, refresh }`; each key is `{ id, label, name, pinfl, tin, organizationTin, validTo, expired, … }`, asked once however many components use it |
+| `useLogin(endpoints?)` | `{ run(key | "mobile"), pending, error, result: { user }, prompt, event, reset }` |
+| `describeStatus(state, lang?)` · `describeError(error, lang?)` | Sentences for users in Uzbek, Russian or English |
 | `useSign()` | `{ run(key, data, options?), pending, error, result, reset }` |
 | `useMobileSign()` | `{ run({ auth: true } | { sign: data }), prompt, … }` |
 

@@ -1,12 +1,12 @@
-// app/api/auth/login/route.ts
-import { createImzoHandlers, createImzoServer } from '@imzokit/server';
+// lib/imzo.ts
+import { createImzoApp } from '@imzokit/server';
 
-const api = createImzoHandlers(
-  createImzoServer({ baseUrl: process.env.IMZO_SERVER_URL!, host: process.env.IMZO_HOST! }),
-);
+export const imzo = createImzoApp({
+  server: process.env.IMZO_SERVER_URL!,
+  host: process.env.IMZO_HOST!,
+});
 
-export async function POST(request: Request) {
-  const userIp = request.headers.get('x-real-ip') ?? '';
-  const { status, body } = await api.login(await request.text(), { userIp });
-  return Response.json(body, { status });
-}
+// app/frontend/[...path]/route.ts and app/api/[...path]/route.ts
+const handle = async (request: Request) =>
+  (await imzo.fetch(request)) ?? new Response(null, { status: 404 });
+export { handle as GET, handle as POST };

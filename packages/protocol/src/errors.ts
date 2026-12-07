@@ -35,6 +35,8 @@ export interface ImzoErrorOptions {
   reason?: string;
   /** e-imzo-server status code, when there is one. */
   status?: number;
+  /** HTTP status of your backend's reply (401 rejected, 429 too many tries, 503 outage). */
+  httpStatus?: number;
 }
 
 export class ImzoError extends Error {
@@ -42,6 +44,7 @@ export class ImzoError extends Error {
   readonly code: ImzoErrorCode;
   readonly reason: string | undefined;
   readonly status: number | undefined;
+  readonly httpStatus: number | undefined;
 
   constructor(code: ImzoErrorCode, message?: string, options: ImzoErrorOptions = {}) {
     super(
@@ -51,6 +54,7 @@ export class ImzoError extends Error {
     this.code = code;
     this.reason = options.reason;
     this.status = options.status;
+    this.httpStatus = options.httpStatus;
   }
 
   /** Wrap anything thrown (AbortSignal reasons included) into an ImzoError. */

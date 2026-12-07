@@ -1,18 +1,17 @@
 import type { ImzoOptions } from '@imzokit/core';
 
 /**
- * Demo mode: open any example with `?mock` to sign with a fake key, no E-IMZO needed.
- * Run the backend against `npx imzokit mock-server`, which accepts the fake signatures.
+ * Demo mode for these examples: open any of them with `?mock` to sign with fake keys, no
+ * E-IMZO needed. Run the backend against `npx imzokit mock-server`, which accepts them.
+ * In your own app use `demoOptions()` from `@imzokit/testing` the same way.
  */
 export const MOCK: boolean =
   typeof location !== 'undefined' && new URLSearchParams(location.search).has('mock');
 
-/** Options for createImzo / ImzoProvider / createImzoPlugin / provideImzo. */
+/** Options for createImzo / ImzoProvider / createImzoPlugin / provideImzo / imzoStore. */
 export async function imzoOptions(): Promise<ImzoOptions> {
-  // Your backend proxies /frontend/* to e-imzo-server (see examples/backend).
-  const mobile = '/frontend/mobile';
-  if (!MOCK) return { mobile };
+  if (!MOCK) return {};
   // Loaded only in demo mode, so production bundles never contain the mock.
-  const { fixtures, mockEimzo } = await import('@imzokit/testing');
-  return { desktop: { transport: mockEimzo({ pfx: [fixtures.pfx.valid] }) }, mobile };
+  const { demoOptions } = await import('@imzokit/testing');
+  return demoOptions();
 }

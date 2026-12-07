@@ -12,3 +12,23 @@ These are three different things, and none of them is the user's signing key.
 | In ImzoKit | `connectDesktop({ apiKeys })`, sent only to E-IMZO older than v6 | `config.properties` | `mobile.siteId` |
 
 The API-KEY and VPN key are issued by the Scientific Information Center of New Technologies. E-IMZO v6 loads the API-KEY for the page's domain by itself. ImzoKit ships the public test keys for `localhost` and `127.0.0.1`. On test domains, turn on Developer Mode in the E-IMZO tray menu.
+
+## The key object (`KeyRef`)
+
+`useKeys()`, `store.refreshKeys()` and `<imzo-login>` give each key as one flat object. The field names match `Person` on the backend, so `tin` means the same thing in the browser and on the server.
+
+| Field | Example | Notes |
+| --- | --- | --- |
+| `id` | `"pfx:7700001"` | Stable; use it as a React `key` or `<option value>` |
+| `kind` | `"pfx"` | `pfx`, `ytks`, `idcard`, `baikey`, `ckc`, `uzgrd`, `ftjc` |
+| `label` | `"Ivanov Ivan"` | For lists; devices show `"ID-karta"` and so on |
+| `name` | `"IVANOV IVAN"` | Owner (CN), equal to `user.name` on the backend |
+| `pinfl` | `"30000000000000"` | Personal identification number |
+| `tin` | `"400000000"` | The person's TIN |
+| `organization`, `organizationTin`, `title` | | On organisation keys |
+| `serialNumber`, `validFrom`, `validTo` | | `validTo` is a `Date` |
+| `expired` | `false` | Whether the certificate has expired |
+| `hardware` | `false` | ID card, token or smart card |
+| `locations` | `["C:\\DSKEYS\\DS123.pfx"]` | A file on several disks is listed once, with every location here |
+
+The object is frozen and safe to log: there is nothing secret in it. To keep a selection, store `id` and look the key up again in the list.

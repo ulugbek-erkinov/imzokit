@@ -1,3 +1,4 @@
+export { demoOptions } from './demo.ts';
 export {
   type MockEimzo,
   type MockEimzoOptions,

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import type { LoginReply } from '@examples/shared/api';
-import { injectLogin, type KeyRef, keyRefId, keyRefLabel } from '@imzokit/angular';
+import { injectLogin, type KeyRef, type LoginResult } from '@imzokit/angular';
 
 @Component({
   selector: 'app-login-section',
@@ -11,8 +10,8 @@ import { injectLogin, type KeyRef, keyRefId, keyRefLabel } from '@imzokit/angula
       <h2>1. Kirish</h2>
       @if (desktop()) {
         <select aria-label="Kalit" [value]="selectedId()" (change)="choose.emit($any($event.target).value)">
-          @for (k of keys(); track id(k)) {
-            <option [value]="id(k)">{{ label(k) }}</option>
+          @for (k of keys(); track k.id) {
+            <option [value]="k.id">{{ k.label }}</option>
           }
         </select>
       }
@@ -56,11 +55,11 @@ export class LoginSection {
   private readonly sanitizer = inject(DomSanitizer);
 
   // Challenge → sign → POST /api/auth/login (or the E-IMZO app via QR / deeplink).
-  protected readonly login = injectLogin<LoginReply>();
+  protected readonly login = injectLogin<LoginResult>();
   protected readonly user = computed(() => this.login.result()?.user);
   protected readonly selectedId = computed(() => {
     const key = this.selected();
-    return key ? keyRefId(key) : '';
+    return key ? key.id : '';
   });
   protected readonly qrSvg = computed(() => {
     const prompt = this.login.prompt();
@@ -70,8 +69,6 @@ export class LoginSection {
     const prompt = this.login.prompt();
     return prompt?.type === 'deeplink' ? prompt.url : '';
   });
-  protected readonly id = keyRefId;
-  protected readonly label = keyRefLabel;
 
   protected withKey(): void {
     const key = this.selected();

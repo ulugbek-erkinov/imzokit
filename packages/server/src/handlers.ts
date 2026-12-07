@@ -1,13 +1,9 @@
 import { equalBytes, fromBase64 } from '@imzokit/gost';
-import { ImzoError } from '@imzokit/protocol';
+import { ImzoError, type Signer } from '@imzokit/protocol';
 import type { Health, ImzoServer, Outcome, RequestContext } from './client.ts';
 import { type Person, personOf } from './person.ts';
 
-/** A signer of a verified document. */
-export interface Signer extends Person {
-  serialNumber: string;
-  signingTime: string;
-}
+export type { Signer } from '@imzokit/protocol';
 
 export interface ApiError {
   error: { code: string; message: string };

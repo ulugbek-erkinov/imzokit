@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { LoginReply } from '@examples/shared/api';
-import { type KeyRef, keyRefId, keyRefLabel, useLogin } from '@imzokit/vue';
+import { type KeyRef, type LoginResult, useLogin } from '@imzokit/vue';
 import { computed } from 'vue';
 import MobilePrompt from './MobilePrompt.vue';
 
@@ -12,7 +11,7 @@ const props = defineProps<{
 const keyId = defineModel<string>('keyId');
 
 // Challenge → sign → POST /api/auth/login (or the E-IMZO app via QR / deeplink).
-const login = useLogin<LoginReply>();
+const login = useLogin<LoginResult>();
 const user = computed(() => login.result.value?.user);
 
 const withKey = () => props.selected && login.run(props.selected).catch(() => {});
@@ -23,7 +22,7 @@ const withMobile = () => login.run('mobile').catch(() => {});
   <section>
     <h2>1. Kirish</h2>
     <select v-if="desktop" v-model="keyId" aria-label="Kalit">
-      <option v-for="k in keys" :key="keyRefId(k)" :value="keyRefId(k)">{{ keyRefLabel(k) }}</option>
+      <option v-for="k in keys" :key="k.id" :value="k.id">{{ k.label }}</option>
     </select>
     <p class="row">
       <button v-if="desktop" type="button" :disabled="login.pending.value || !selected" @click="withKey">
