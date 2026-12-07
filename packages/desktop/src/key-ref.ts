@@ -97,10 +97,21 @@ const sourceId = (s: KeySource): string => {
   }
 };
 
+const isSep = (ch: string | undefined): boolean => ch === '/' || ch === '\\';
+
+/** Strip path separators from the ends, in linear time (no regex backtracking). */
+const trimSeps = (text: string, start: boolean): string => {
+  let from = 0;
+  let to = text.length;
+  if (start) while (from < to && isSep(text[from])) from++;
+  while (to > from && isSep(text[to - 1])) to--;
+  return text.slice(from, to);
+};
+
 const location = (s: KeySource): string[] => {
   if (s.kind !== 'pfx' && s.kind !== 'ytks') return [];
   const sep = s.disk.includes('/') ? '/' : '\\';
-  const parts = [s.disk.replace(/[\\/]+$/, ''), s.path.replace(/^[\\/]+|[\\/]+$/g, '')];
+  const parts = [trimSeps(s.disk, false), trimSeps(s.path, true)];
   return [[...parts.filter(Boolean), `${s.name}.${s.kind}`].join(sep)];
 };
 

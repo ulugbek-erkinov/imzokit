@@ -176,7 +176,11 @@ const SIDEBAR: Group[] = [
       },
       { label: ['Xatolar', 'Errors', 'Ошибки'], link: 'reference/errors' },
       {
-        label: ['Rasmiy PHP demodan oʻtish', 'From the official PHP demo', 'С официального PHP-демо'],
+        label: [
+          'Rasmiy PHP demodan oʻtish',
+          'From the official PHP demo',
+          'С официального PHP-демо',
+        ],
         link: 'guides/from-official-demo',
       },
       {
