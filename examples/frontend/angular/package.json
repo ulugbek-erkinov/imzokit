@@ -20,7 +20,7 @@
   "devDependencies": {
     "@angular/build": "^22.2.0",
     "@angular/cli": "^22.2.0",
-    "@angular/compiler-cli": "^22.2.0",
+    "@angular/compiler-cli": "^22.3.2",
     "@types/node": "catalog:",
     "typescript": "catalog:ts6"
   }
