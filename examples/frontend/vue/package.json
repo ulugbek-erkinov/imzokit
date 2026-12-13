@@ -11,7 +11,7 @@
   "dependencies": {
     "@examples/shared": "workspace:*",
     "@imzokit/vue": "workspace:^",
-    "vue": "^3.5.0"
+    "vue": "^3.5.47"
   },
   "devDependencies": {
     "@types/node": "catalog:",
