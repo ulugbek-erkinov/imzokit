@@ -11,6 +11,6 @@
     "@examples/shared": "workspace:*",
     "@imzokit/elements": "workspace:^",
     "@types/node": "catalog:",
-    "vite": "^8.4.0"
+    "vite": "^8.4.2"
   }
 }
